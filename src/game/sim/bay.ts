@@ -333,9 +333,40 @@ function heavyOpenSpot(v: VehicleState, zone: LoadZone, pour: number): BaySpot |
   return null;
 }
 
-/** The truck's own spot in the digger's zone. Latched until the zone moves. */
+// Both loaders share the road at Gold Gravel Face. Rebuild its turn on load.
+const goldFaceTurn = new WeakMap<GameState, { truck: VehicleState; started: number }>();
 
-/** The truck's own spot in the digger's zone. Latched until the zone moves. */
+export function stageGoldFaceTruck(state: GameState, truck: VehicleState, zone: LoadZone): Control | null {
+  if (zone.sourceId !== "gold" || !truck.crewId) return null;
+  const contenders = state.vehicles.filter((other) =>
+    other.crewId === truck.crewId && other.operator && !handsOn(state, other) &&
+    (other.defId === "truck" || other.defId === "heavy") &&
+    distTo(other.x, other.z, zone.keepX, zone.keepZ) < 60,
+  );
+  if (contenders.length < 2) return null;
+  const previous = goldFaceTurn.get(state);
+  const keepsTurn = previous && contenders.includes(previous.truck) &&
+    !truckLeaving(previous.truck) && state.seconds - previous.started < 55;
+  if (!keepsTurn) {
+    const eligible = contenders.filter((other) => !truckLeaving(other));
+    const next = eligible.find((other) => other !== previous?.truck && other.cargo > 0.4) ??
+      eligible.find((other) => other !== previous?.truck) ?? eligible[0];
+    if (!next) return null;
+    goldFaceTurn.set(state, { truck: next, started: state.seconds });
+  }
+  if (goldFaceTurn.get(state)?.truck === truck) return null;
+
+  bayReady.delete(truck);
+  bayCommit.delete(truck);
+  truckSpot.delete(truck);
+  const x = zone.keepX + 34;
+  const z = zone.keepZ + (truck.defId === "heavy" ? 24 : 9);
+  truck.status = "Waiting for the Gold Gravel loading lane";
+  if (distTo(truck.x, truck.z, x, z) < 5) return { throttle: 0, steer: 0, action: false, brake: 1 };
+  return seek(truck, x, z, 5);
+}
+
+/** The truck's own spot in the digger's zone, held until the zone moves. */
 export function spotForTruck(state: GameState, v: VehicleState, digger: VehicleState, place: number): BaySpot {
   const zone = loadingZone(state, digger);
   const spots = zone.spots;
@@ -517,7 +548,8 @@ export function parkInPour(state: GameState, v: VehicleState, digger: VehicleSta
   // The digger has to be set up on the face. Otherwise a truck beside it in the yard would park too early.
   if (distTo(digger.x, digger.z, zone.standX, zone.standZ) > 14) return null;
   if (distTo(v.x, v.z, zone.keepX, zone.keepZ) < 12.5) return null;
-  if (distTo(v.x, v.z, spot.x, spot.z) > 12) return null;
+  const sharedGoldLane = zone.sourceId === "gold" && v.crewId != null && v.crewId === digger.crewId;
+  if (!sharedGoldLane && distTo(v.x, v.z, spot.x, spot.z) > 12) return null;
   const reach = pourReach(digger.defId);
   if (distTo(v.x, v.z, digger.x, digger.z) > reach) return null;
   if (distTo(v.x, v.z, zone.standX, zone.standZ) > reach + 4) return null;

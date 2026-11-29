@@ -259,7 +259,8 @@ export function planCrewJobs(
       // Put the assigned loader first so two trucks on one crew do not
       // both drive to the first loader in vehicle order.
       const assignedLoads = new Map<string, number>();
-      const queue = area === "river"
+      const goldFaceCrew = area === "ridge" && job?.id === "gold";
+      const queue = area === "river" || goldFaceCrew
         ? [...ts].sort((a, b) => Number(b.defId === "heavy") - Number(a.defId === "heavy"))
         : ts;
       for (const t of queue) {
@@ -269,7 +270,10 @@ export function planCrewJobs(
         for (const d of ds) {
           if (area === "river" && t.defId === "heavy" && bankOf(t.x) !== bankOf(d.x)) continue;
           const keepsBay = previous?.team === crew.id && previous.partnerUids[0] === d.uid;
-          const cost = (assignedLoads.get(d.uid) ?? 0) * 10_000 + dist(t, d) - (keepsBay ? 1000 : 0);
+          // Keep the two Gold Gravel Face loading routes consistent after a reload,
+          // when the trucks may be closer to the other loader than to their own.
+          const heavyMatch = goldFaceCrew && t.defId === "heavy" && d.defId === "hloader";
+          const cost = (assignedLoads.get(d.uid) ?? 0) * 10_000 + dist(t, d) - (heavyMatch ? 500 : 0) - (keepsBay ? 1000 : 0);
           if (cost < bestCost) {
             loader = d;
             bestCost = cost;
