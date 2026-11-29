@@ -304,7 +304,7 @@ test("the Gold Gravel Face crew makes another sluice haul after reload", () => {
   assert.equal(crewAssignment(restored, trucks(restored)[1])?.partnerUids[0], ids[1]);
   const emptied = new Set<string>();
   const completed = new Set<string>();
-  for (let i = 0; i < 30 * 180 && completed.size < 2; i++) {
+  for (let i = 0; i < 30 * 240 && completed.size < 2; i++) {
     const before = trucks(restored).map(({ uid, cargo, cargoOre }) => ({ uid, cargo, cargoOre }));
     const fx = step(restored, idle, 1 / 30, false);
     if (!fx.sales.some((sale) => /gold gravel/i.test(sale.text) && nearestPad(restored, sale.x, sale.z)?.kind === "sluice")) continue;

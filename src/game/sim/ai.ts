@@ -13,7 +13,7 @@ import { clamp, closestFace, distTo, faceOf, handsOn, haulTarget, hypot, livePad
 import { addFeedPile, addPile, dumpsToFeed, feedId, feedJob, markFeedPaid, sideFeedId } from "./feed.ts";
 import { SHORT_CARRY_RANGE, acceptsJob, approachLatch, assignedClaim, bestPad, bestPile, bestVein, canReach, cannotCrossTo, commitVein, crewDigPosition, crewNear, dirtToSluice, driveFace, faceOutput, facePin, loaderFillVein, loaderMayCut, pileApproach, pileInReach, prefersSluice, prefersWash, takeBite, washScore, workHere } from "./jobs.ts";
 import { TRUCK_IDLE_SECONDS, cargoInto, diggerAboutToFill, diggerForTruck, dropInFront, emptyCargo, fillsHaulers, hasPile, holdForReadyHauler, holdForTruck, idleFor, lineFor, lineTicket, nextLineTicket, loadTruck, loaderInArea, loaderToOrphanHeavy, nearestHauler, offHeavyBank, stockLatch, stockSpot, truckLeaving, truckNear, truckPartner, wheelLoader } from "./haulers.ts";
-import { BAY_YIELD_BUSY_SECONDS, BAY_YIELD_SECONDS, bayCommit, bayReady, enterBay, jobStand, loaderStand, loadingZone, parkInPour, safeWaitSpot, spotForTruck, truckSpot } from "./bay.ts";
+import { BAY_YIELD_BUSY_SECONDS, BAY_YIELD_SECONDS, bayCommit, bayReady, enterBay, jobStand, loaderStand, loadingZone, parkInPour, safeWaitSpot, stageGoldFaceTruck, spotForTruck, truckSpot } from "./bay.ts";
 import { dumpAnyway, plantQueue, plantTicket, washQueuePlace } from "./plants.ts";
 import { benchBetween, fuelPoint, lowboyDrive, noseBlocked, seek, topped } from "./motion.ts";
 import { plannedDeposit, plannedPadFor, teamHasTruck } from "./crew.ts";
@@ -366,6 +366,8 @@ export function aiControl(state: GameState, index: number): Control {
         const line = lineFor(state, digger);
         const place = Math.max(0, line.findIndex((t) => t === v));
         const zone = loadingZone(state, digger);
+        const staged = stageGoldFaceTruck(state, v, zone);
+        if (staged) return staged;
         const spot = spotForTruck(state, v, digger, place);
         const parked = parkInPour(state, v, digger, place, zone, spot);
         if (parked) return parked;
