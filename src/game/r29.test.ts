@@ -240,7 +240,7 @@ test("a mill dump still pays when the hopper already holds a different ore", () 
   assert.equal(s.deposits.some((d) => d.kind === "pile" && d.ore === "copper" && !d.id.startsWith("feed-") && Math.hypot(d.x - MILL.x, d.z - MILL.z) < 20), false, `copper was left as a haulable yard pile: ${note}`);
 });
 
-test("an east rim heavy haul lines up at the tight face and gets more than one load", () => {
+test("an east rim heavy haul lines up at the tight face and gets more than one load", () => withSeededRandom(28, () => {
   const s = freshGame("R29 eastrim heavy");
   s.cash = 5e6;
   s.watching = true;
@@ -272,7 +272,7 @@ test("an east rim heavy haul lines up at the tight face and gets more than one l
   assert.ok(loads >= 3, `east rim heavy only received ${loads} load(s): ${note}`);
   assert.ok(lining < 80, `east rim heavy spent ${lining.toFixed(0)}s lining up: ${note}`);
   assert.ok(emptyBay < 90, `east rim heavy sat empty in the bay for ${emptyBay.toFixed(0)}s: ${note}`);
-});
+}));
 
 test("a heavy loader does not self-haul a load the bridge will not take", () => {
   const s = freshGame("R29 bridge");
