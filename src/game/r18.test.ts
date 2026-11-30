@@ -138,6 +138,7 @@ test("two trucks stay on the same loader team and both get loaded", () => {
 test("a loaded payloader uses an adjacent crusher while its assigned truck is far away", () => {
   const state = setupRidge();
   const pile = state.deposits.find((deposit) => deposit.id === "starter")!;
+  pile.tons = 40;
   const loader = hireAt(state, "loader", pile.x, pile.z + 5);
   const truck = hireAt(state, "truck", ridgeX(63), ridgeZ(61));
   const crusher = state.vehicles.find((vehicle) => vehicle.defId === "crusher")!;
