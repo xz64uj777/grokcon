@@ -51,6 +51,8 @@ export function routeTo(v: VehicleState, tx: number, tz: number) {
     // machines heading to the sluice or the creek. Climb out on the open gold side.
     if (v.z < 18 && v.x <= -52 && v.x >= -66) return { x: -74, z: 24 };
     if (v.x < -80) return { x: -74, z: Math.max(v.z, 18) };
+    // Pass the starter pile on its yard side before turning west.
+    if (tx < -58 && v.x >= -24 && v.z < 25) return { x: Math.max(v.x, -10), z: 28 };
     if (v.z < 18) return { x: Math.max(v.x, -16), z: 24 };
     if (v.x < -66 && tx > -66) return { x: -60, z: 24 };
     if (v.x > -68 && tx < -58) return { x: -74, z: 24 };
