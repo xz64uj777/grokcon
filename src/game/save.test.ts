@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { isOreId } from "@/game/catalog";
+import { isOreId, ridgeX, ridgeZ } from "@/game/catalog";
 import { assignCrew, buyVehicle, freshGame, refreshCrewPlan, sellVehicle, setCrewDest, setCrewSource, step } from "@/game/sim";
 import { bookWorth, exportSave, loadGame, readSaveText, saveGame } from "@/game/save";
 import { addPile } from "@/game/sim/feed";
@@ -270,7 +270,7 @@ describe("crew control after a reload", () => {
 describe("save safety", () => {
   it("rejects incomplete files and files without a valid fleet", () => {
     const complete = freshGame("Valid career");
-    for (const version of [1, 2, 3, 4]) {
+    for (const version of [1, 2, 3, 4, 5]) {
       assert.equal(readSaveText(JSON.stringify({ version })), null);
       assert.equal(readSaveText(JSON.stringify({ ...complete, version, vehicles: [] })), null);
       assert.equal(readSaveText(JSON.stringify({ ...complete, version, vehicles: [{ defId: "unknown" }] })), null);
@@ -355,8 +355,8 @@ it("opens legacy Ridge work sites at their new locations with the same material 
   const movedIron = restored.deposits.find((d) => d.id === "iron")!;
   const movedStarter = restored.deposits.find((d) => d.id === "starter")!;
   const movedCrusher = restored.vehicles.find((v) => v.uid === crusher.uid)!;
-  assert.deepEqual([movedIron.x, movedIron.z, movedIron.tons, movedIron.overburden], [11, -13, 310, 6]);
-  assert.deepEqual([movedStarter.x, movedStarter.z, movedStarter.tons], [-18, 20, 17.25]);
+  assert.deepEqual([movedIron.x, movedIron.z, movedIron.tons, movedIron.overburden], [ridgeX(11), ridgeZ(-13), 310, 6]);
+  assert.deepEqual([movedStarter.x, movedStarter.z, movedStarter.tons], [ridgeX(-18), ridgeZ(20), 17.25]);
   assert.deepEqual([movedCrusher.x, movedCrusher.z], [-7, 30]);
   assert.ok(Math.hypot(movedIron.x - copper.x, movedIron.z - copper.z) > 40);
   assert.equal(restored.vehicles[0].workFace, "starter");

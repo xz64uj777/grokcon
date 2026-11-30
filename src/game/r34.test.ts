@@ -1,8 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { VehicleId } from "@/game/types";
+import { HAUL_ROAD, RIDGE_SPUR, RIDGE_YARD } from "@/game/lowboy";
+import { MOUNTAIN_BOUNDS, X1 } from "@/game/mountain";
+import { areaOf, RIVER_BOUNDS, X0 } from "@/game/river";
+import { BASE_DEPOSITS, BLOCKS, BOUNDS, PADS, PIT, RIDGE_SCALE, SPAWNS, ridgeX, ridgeZ } from "@/game/catalog";
 import { buyVehicle, freshGame, lotBuy, lotButtons, sellVehicle, step } from "@/game/sim";
-import { exportSave, readSaveText } from "@/game/save";
+import { exportSave, readSaveText, SAVE_VERSION } from "@/game/save";
 import { ops } from "@/game/ops";
 import { addPile } from "@/game/sim/feed";
 import { pointBlocked } from "@/game/sim/motion";
@@ -271,7 +275,7 @@ test("Copper Bench skids deliver copper while the South Yard loader is busy with
   assert.equal(setCrewSource(state, 1, "starter"), "");
   for (let i = 0; i < 2; i++) {
     const skid = makeVehicle("skid", i + 4);
-    Object.assign(skid, { uid: `copper-test-skid-${i}`, x: -21 + 4 * i, z: -8, hired: true, operator: true });
+    Object.assign(skid, { uid: `copper-test-skid-${i}`, x: ridgeX(-21 + 4 * i), z: ridgeZ(-8), hired: true, operator: true });
     state.vehicles.push(skid);
     assert.equal(assignCrew(state, state.vehicles.length - 1, i === 0 ? "new" : "2"), "");
   }
@@ -290,4 +294,84 @@ test("Copper Bench skids deliver copper while the South Yard loader is busy with
     }
   }
   assert.equal(delivered.size, 2, JSON.stringify(skids.map(({ status, x, z, cargo }) => ({ status, x, z, cargo }))));
+});
+
+test("Ridge is about 1.5× roomier and stays south of the shared north road", () => {
+  assert.equal(RIDGE_SCALE, 1.5);
+  assert.ok(BOUNDS.maxX - BOUNDS.minX > 192 * 1.4, "ridge width did not grow");
+  assert.ok(BOUNDS.maxZ - BOUNDS.minZ > 140 * 1.4, "ridge depth did not grow");
+  assert.ok(BOUNDS.maxZ < HAUL_ROAD.minZ - 4, `ridge fence ${BOUNDS.maxZ} would overlap the haul road at ${HAUL_ROAD.minZ}`);
+  assert.ok(BOUNDS.maxX < 500, "ridge spilled toward the valley");
+  assert.deepEqual(RIVER_BOUNDS, { minX: X0 - 92, maxX: X0 + 92, minZ: -112, maxZ: 84 });
+  assert.deepEqual(MOUNTAIN_BOUNDS, { minX: X1 - 80, maxX: X1 + 80, minZ: -68, maxZ: 66 });
+});
+
+test("Ridge faces, pads, and walls keep their spacing and do not overlap badly", () => {
+  const faces = BASE_DEPOSITS.filter((d) => areaOf(d.x) === "ridge");
+  const iron = faces.find((d) => d.id === "iron")!;
+  const copper = faces.find((d) => d.id === "copper")!;
+  const old = Math.hypot(11 - -34, -13 - -24);
+  const now = Math.hypot(iron.x - copper.x, iron.z - copper.z);
+  assert.ok(Math.abs(now / old - RIDGE_SCALE) < 0.05, `iron-to-copper was ${now}, expected about ${old * RIDGE_SCALE}`);
+
+  const pads = PADS.filter((p) => areaOf(p.x) === "ridge");
+  for (let i = 0; i < pads.length; i++) {
+    for (let j = i + 1; j < pads.length; j++) {
+      const gap = Math.hypot(pads[i].x - pads[j].x, pads[i].z - pads[j].z);
+      assert.ok(gap > 8, `${pads[i].id} sits on ${pads[j].id}`);
+    }
+  }
+
+  const walls = BLOCKS.filter((b) => b.kind === "wall" && areaOf(b.x) === "ridge");
+  for (const d of faces) {
+    assert.ok(d.x > BOUNDS.minX + 4 && d.x < BOUNDS.maxX - 4 && d.z > BOUNDS.minZ + 4 && d.z < BOUNDS.maxZ - 4, `${d.id} is outside the fence`);
+    for (const w of walls) {
+      const overlap = Math.abs(d.x - w.x) < w.sx / 2 + 2 && Math.abs(d.z - w.z) < w.sz / 2 + 2;
+      assert.ok(!overlap, `${d.id} overlaps ${w.id}`);
+    }
+  }
+  for (const s of SPAWNS) {
+    assert.ok(s.x > BOUNDS.minX && s.x < BOUNDS.maxX && s.z > BOUNDS.minZ && s.z < BOUNDS.maxZ);
+  }
+  assert.ok(PIT.rx === 46 * RIDGE_SCALE && PIT.rz === 32 * RIDGE_SCALE);
+  assert.ok(RIDGE_SPUR.maxZ >= HAUL_ROAD.minZ);
+  assert.ok(RIDGE_SPUR.minX <= HAUL_ROAD.minX + 0.01);
+  assert.ok(RIDGE_YARD.maxZ < HAUL_ROAD.minZ);
+});
+
+test("an old compact Ridge save is stretched once, and a current save is not stretched again", () => {
+  const compact = freshGame("Compact ridge");
+  const gold = compact.deposits.find((d) => d.id === "gold")!;
+  const starter = compact.deposits.find((d) => d.id === "starter")!;
+  const pickup = compact.vehicles[0];
+  gold.x = -80;
+  gold.z = 16;
+  starter.x = -18;
+  starter.z = 20;
+  pickup.x = 0;
+  pickup.z = 44;
+  const raw = JSON.parse(exportSave(compact));
+  raw.version = 4;
+  raw.deposits = compact.deposits;
+  raw.vehicles = compact.vehicles;
+
+  const restored = readSaveText(JSON.stringify(raw))!;
+  const movedGold = restored.deposits.find((d) => d.id === "gold")!;
+  const movedStarter = restored.deposits.find((d) => d.id === "starter")!;
+  const movedPickup = restored.vehicles.find((v) => v.uid === pickup.uid)!;
+  assert.equal(movedGold.x, ridgeX(-80));
+  assert.equal(movedGold.z, ridgeZ(16));
+  assert.equal(movedStarter.x, ridgeX(-18));
+  assert.equal(movedStarter.z, ridgeZ(20));
+  assert.equal(movedPickup.x, ridgeX(0));
+  assert.equal(movedPickup.z, ridgeZ(44));
+
+  const today = freshGame("Spaced ridge");
+  assert.equal(today.version, SAVE_VERSION);
+  const again = readSaveText(exportSave(today))!;
+  const goldNow = today.deposits.find((d) => d.id === "gold")!;
+  const goldBack = again.deposits.find((d) => d.id === "gold")!;
+  assert.equal(goldBack.x, goldNow.x);
+  assert.equal(goldBack.z, goldNow.z);
+  assert.ok(areaOf(X0) !== "ridge");
 });

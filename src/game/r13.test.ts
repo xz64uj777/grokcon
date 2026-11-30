@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { ridgeX, ridgeZ } from "@/game/catalog";
 import { heightAt, gradeAt, climbFactor, PIT_DEPTH } from "@/game/terrain";
 import { pileFootprint, pileShape } from "@/game/piles";
 import { DRILL_SECONDS, BORE_SECONDS, BLAST_COST } from "@/game/mining";
@@ -9,8 +10,8 @@ import { freshGame, step, dumpsToFeed, homeClaim } from "@/game/sim";
 import { sticksToCommand } from "@/game/controls";
 
 test("terrain: pit floor is sunk, benches climb, valley is flat", () => {
-  assert.ok(Math.abs(heightAt(-6, -30) + PIT_DEPTH) < 0.05);
-  assert.ok(Math.abs(heightAt(0, 44)) < 0.05);
+  assert.ok(Math.abs(heightAt(ridgeX(-6), ridgeZ(-30)) + PIT_DEPTH) < 0.05);
+  assert.ok(Math.abs(heightAt(ridgeX(0), ridgeZ(44))) < 0.05);
   assert.equal(heightAt(1000, 0), 0);
   const camp = heightAt(X1, 55);
   const summit = heightAt(X1, -50);
