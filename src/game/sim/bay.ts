@@ -131,6 +131,9 @@ export function spotOpen(x: number, z: number, standX: number, standZ: number, k
   if (!ridgeParkOk(x, z)) return false;
   if (areaOf(standX) === "river") {
     if (otherBank(x, standX)) return false;
+    // The expanded yard beyond East Rim is for hauling. Its loading bay
+    // still belongs on the open, river-facing side of the rim wall.
+    if (keepX >= RIVER.x + 64 && keepZ < -10 && x > RIVER.x + 78) return false;
     if (Math.abs(x - RIVER.x) < RIVER.halfWidth + 6) return false;
   }
   for (const pad of PADS) {
