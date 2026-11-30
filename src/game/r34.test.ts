@@ -255,3 +255,39 @@ test("two skids on the same South Yard face have separate clear digging position
   assert.equal(pointBlocked(second.x, second.z, vehicleStats(skids[1]).radius), false);
   assert.ok(Math.hypot(first.x - second.x, first.z - second.z) >= vehicleStats(skids[0]).radius + vehicleStats(skids[1]).radius);
 });
+
+
+test("Copper Bench skids deliver copper while the South Yard loader is busy with iron", () => {
+  const state = freshGame("Separate copper and iron crews");
+  state.watching = true;
+  state.claims = [1, 2];
+  const copper = state.deposits.find((d) => d.id === "copper")!;
+  copper.overburden = 0;
+  const starter = state.deposits.find((d) => d.id === "starter")!;
+  const loader = makeVehicle("loader", 3);
+  Object.assign(loader, { uid: "iron-test-loader", x: starter.x - 6, z: starter.z + 5, hired: true, operator: true });
+  state.vehicles.push(loader);
+  assert.equal(assignCrew(state, state.vehicles.length - 1, "new"), "");
+  assert.equal(setCrewSource(state, 1, "starter"), "");
+  for (let i = 0; i < 2; i++) {
+    const skid = makeVehicle("skid", i + 4);
+    Object.assign(skid, { uid: `copper-test-skid-${i}`, x: -21 + 4 * i, z: -8, hired: true, operator: true });
+    state.vehicles.push(skid);
+    assert.equal(assignCrew(state, state.vehicles.length - 1, i === 0 ? "new" : "2"), "");
+  }
+  assert.equal(setCrewSource(state, 2, "copper"), "");
+  const restored = readSaveText(exportSave(state));
+  assert.ok(restored);
+  const delivered = new Set<string>();
+  const skids = restored.vehicles.filter((v) => v.crewId === 2);
+  for (let i = 0; i < 30 * 240 && delivered.size < 2; i++) {
+    const hadCopper = skids.filter((v) => v.cargoOre === "copper" && v.cargo > 0.04);
+    const fx = step(restored, { throttle: 0, steer: 0, action: false }, 1 / 30, false);
+    for (const skid of hadCopper) {
+      if (skid.cargo <= 0.04 && fx.sales.some((sale) => sale.text.includes("Copper") &&
+          Math.hypot(sale.x - skid.x, sale.z - skid.z) < 1 &&
+          nearestPad(restored, sale.x, sale.z)?.kind === "crusher")) delivered.add(skid.uid);
+    }
+  }
+  assert.equal(delivered.size, 2, JSON.stringify(skids.map(({ status, x, z, cargo }) => ({ status, x, z, cargo }))));
+});

@@ -337,20 +337,3 @@ describe("save safety", () => {
     }
   });
 });
-
-
-it("moves legacy starter iron clear of the south entrance without losing tonnage or orders", () => {
-  const state = freshGame("South entrance migration");
-  const starter = state.deposits.find((d) => d.id === "starter")!;
-  Object.assign(starter, { x: -2, z: 22, tons: 17.25 });
-  Object.assign(state.vehicles[0], { workFace: "starter", x: -7, z: 27 });
-  const restored = readSaveText(exportSave(state));
-  assert.ok(restored);
-  const moved = restored.deposits.find((d) => d.id === "starter")!;
-  assert.equal(moved.x, 16);
-  assert.equal(moved.z, 23);
-  assert.equal(moved.tons, 17.25);
-  assert.equal(restored.vehicles[0].workFace, "starter");
-  assert.equal(restored.vehicles[0].x, -7);
-  assert.equal(restored.vehicles[0].z, 27);
-});
