@@ -4,7 +4,7 @@
  * the safety inspector. Pure rules plus small hooks the sim calls.
  */
 import type { GameState, OreId, PadKind, VehicleState } from "@/game/types";
-import { DEFS } from "@/game/catalog";
+import { DEFS, ridgeX, ridgeZ } from "@/game/catalog";
 import { gradeAt } from "@/game/terrain";
 import { X0, areaOf } from "@/game/river";
 import { MOUNTAIN_CLAIM, X1 } from "@/game/mountain";
@@ -185,9 +185,9 @@ const onWheels = (v: VehicleState) => !isPlant(v) && v.defId !== "dozer" && v.de
 
 /** The three marked yard and pit roads on the ridge, with a little shoulder. */
 const RIDGE_HAUL = [
-  { minX: -6, maxX: 5, minZ: 15, maxZ: 53 },
-  { minX: 6, maxX: 38, minZ: 22, maxZ: 38 },
-  { minX: -81, maxX: 2, minZ: 16, maxZ: 28 },
+  { minX: ridgeX(-6), maxX: ridgeX(5), minZ: ridgeZ(15), maxZ: ridgeZ(53) },
+  { minX: ridgeX(6), maxX: ridgeX(38), minZ: ridgeZ(22), maxZ: ridgeZ(38) },
+  { minX: ridgeX(-81), maxX: ridgeX(2), minZ: ridgeZ(16), maxZ: ridgeZ(28) },
 ];
 function inRoadBox(x: number, z: number, b: { minX: number; maxX: number; minZ: number; maxZ: number }) {
   return x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ;
@@ -334,7 +334,7 @@ export function pumpPrice(id: string) {
 
 /** One diesel and gas island on each map, beside the yard. */
 export const FUEL_BAYS = [
-  { area: "ridge" as const, x: -22, z: 44 },
+  { area: "ridge" as const, x: ridgeX(-22), z: ridgeZ(44) },
   { area: "river" as const, x: X0 + 58, z: 36 },
   { area: "mountain" as const, x: X1 - 42, z: 42 },
 ];

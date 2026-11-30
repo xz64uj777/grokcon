@@ -1,6 +1,6 @@
 /** Loading-zone spots, lining up, and parking in pour reach. */
 
-import { DEFS, GATE, PADS, boundsFor } from "@/game/catalog";
+import { DEFS, GATE, PADS, boundsFor, ridgeX, ridgeZ } from "@/game/catalog";
 import { areaOf, otherBank, RIVER } from "@/game/river";
 import { isPlantKind, isPlanDigger } from "@/game/crew-plan";
 import type { Deposit, GameState, VehicleState } from "@/game/types";
@@ -115,9 +115,9 @@ function nearFence(x: number, z: number) {
 function ridgeParkOk(x: number, z: number) {
   if (areaOf(x) !== "ridge") return !nearFence(x, z);
   if (nearFence(x, z)) return false;
-  if (z < -50) return false;
-  if (x > 42 && z < 8) return false;
-  if (x < -82 || (x < -52 && z < 14)) return false;
+  if (z < ridgeZ(-50)) return false;
+  if (x > ridgeX(42) && z < ridgeZ(8)) return false;
+  if (x < ridgeX(-82) || (x < ridgeX(-52) && z < ridgeZ(14))) return false;
   return true;
 }
 
@@ -221,7 +221,7 @@ export function loaderStand(v: VehicleState, vein: Deposit) {
     const z = vein.z + Math.sin(ang) * ring;
     if (pointBlocked(x, z, 2.2)) continue;
     if (areaOf(vein.x) === "river" && otherBank(x, vein.x)) continue;
-    if (areaOf(vein.x) === "ridge" && (x < -82 || z < -48 || (x < -52 && z < 14))) continue;
+    if (areaOf(vein.x) === "ridge" && (x < ridgeX(-82) || z < ridgeZ(-48) || (x < ridgeX(-52) && z < ridgeZ(14)))) continue;
     const pocketX = vein.x + Math.cos(ang) * (ring + 13);
     const pocketZ = vein.z + Math.sin(ang) * (ring + 13);
     const pocket = spotOpen(pocketX, pocketZ, x, z, vein.x, vein.z, 26);

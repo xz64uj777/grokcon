@@ -5,6 +5,7 @@
 
 import { RIVER, X0, areaOf, type AreaId } from "@/game/river";
 import { X1 } from "@/game/mountain";
+import { ridgeX, ridgeZ } from "@/game/catalog";
 
 export const DECK_SPOTS = 3;
 
@@ -29,11 +30,11 @@ export function deckFit(loaded: string[], next: string) {
   return "";
 }
 
-/** Main east-west run, north of both yards. */
-export const HAUL_ROAD = { minX: -20, maxX: X0 + 78, minZ: 86, maxZ: 108 };
+/** Main east-west run, north of both yards. The west end widens with the Ridge spur. */
+export const HAUL_ROAD = { minX: Math.min(-20, ridgeX(-16)), maxX: X0 + 78, minZ: 86, maxZ: 108 };
 
 /** North gate out of the ridge yard. */
-export const RIDGE_SPUR = { minX: -16, maxX: 16, minZ: 58, maxZ: 108 };
+export const RIDGE_SPUR = { minX: ridgeX(-16), maxX: ridgeX(16), minZ: ridgeZ(58), maxZ: 108 };
 
 /** Drop into the valley camp. Does not cross the river. */
 export const VALLEY_SPUR = { minX: X0 + 24, maxX: X0 + 64, minZ: 48, maxZ: 108 };
@@ -47,7 +48,7 @@ export const MOUNTAIN_LINK = { minX: X1 - 56, maxX: X1 - 16, minZ: 44, maxZ: 110
 /** Past this the mountain road counts as High mountain, not River Valley. */
 export const MOUNTAIN_GATE_X = 1500;
 
-export const RIDGE_YARD = { minX: -40, maxX: 36, minZ: 28, maxZ: 66 };
+export const RIDGE_YARD = { minX: ridgeX(-40), maxX: ridgeX(36), minZ: ridgeZ(28), maxZ: ridgeZ(66) };
 export const VALLEY_CAMP = { x: X0 + 46, z: 44, r: 24 };
 
 type Point = { x: number; z: number };
@@ -127,7 +128,7 @@ export function inDropYard(x: number, z: number) {
 /** Keep a non-lowboy out of the north gate. Returns true if it was pushed back. */
 export function blockRoadGate(defId: string, x: number, z: number) {
   if (defId === "lowboy") return false;
-  if (inBox({ x, z }, RIDGE_SPUR) && z > 64) return true;
+  if (inBox({ x, z }, RIDGE_SPUR) && z > ridgeZ(64)) return true;
   if (inBox({ x, z }, VALLEY_SPUR) && z > 80) return true;
   if (inBox({ x, z }, HAUL_ROAD)) return true;
   // Valley approach only. Once a machine is on the high mountain it has to be able to reach the camp pumps.

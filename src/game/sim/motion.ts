@@ -4,7 +4,7 @@ import * as Ops from "@/game/ops";
 import { climbFactor, gradeAt, rollAccel } from "@/game/terrain";
 import { pileFootprint } from "@/game/piles";
 import { X1, switchbackWaypoint } from "@/game/mountain";
-import { BLOCKS, DEFS, GATE, inPit, boundsFor } from "@/game/catalog";
+import { BLOCKS, DEFS, GATE, inPit, boundsFor, ridgeX, ridgeZ, RIDGE_SCALE } from "@/game/catalog";
 import { BRIDGE, X0, areaOf, bridgeAllows, bridgeMaxLoad, grossTons, MACHINE_TONS, inRiver, onBridge, bridgeLane } from "@/game/river";
 import { tankMotion } from "@/game/controls";
 import { HITCH_Z, MOUNTAIN_GATE_X, blockRoadGate, deckFit, onHaulRoad, onMountainRoad, stepHitch } from "@/game/lowboy";
@@ -36,26 +36,26 @@ export function routeTo(v: VehicleState, tx: number, tz: number) {
     // gate there made crew pace a figure-8 and never reach the iron pile.
     // Only the real opening counts. The old wide slot let a skid west of the
     // yard wall turn early and stick on that wall on the way back from the sluice.
-    const inGap = v.x > -20 && v.x < 8 && v.z > 0 && v.z < GATE.z + 6;
-    if (!(inGap || distTo(v.x, v.z, GATE.x, GATE.z) <= 9)) return GATE;
+    const inGap = v.x > ridgeX(-20) && v.x < ridgeX(8) && v.z > ridgeZ(0) && v.z < ridgeZ(20 + 6);
+    if (!(inGap || distTo(v.x, v.z, GATE.x, GATE.z) <= 9 * RIDGE_SCALE)) return GATE;
   }
   // Gold creek and the sluice are west of the yard wall. A straight line from
   // the gate clips that wall and leaves the skid steers stuck on it.
   // Gold creek and the sluice are west of the yard wall. The southwest wall
-  // covers x -55 to -25, z 5 to 12. Cross north of it, never through it.
+  // covers the scaled west pocket. Cross north of it, never through it.
   // Already in the west pocket past the gravel: climb back to the open stand first.
-  if (v.x < -80 && areaOf(v.x) === "ridge") return { x: -74, z: Math.max(v.z, 18) };
-  if ((tx < -58 && v.x > -66) || (v.x < -66 && tx > v.x + 6)) {
-    if (v.x < -24 && v.x > -58 && v.z < 18) return { x: -14, z: Math.min(v.z, 2) };
+  if (v.x < ridgeX(-80) && areaOf(v.x) === "ridge") return { x: ridgeX(-74), z: Math.max(v.z, ridgeZ(18)) };
+  if ((tx < ridgeX(-58) && v.x > ridgeX(-66)) || (v.x < ridgeX(-66) && tx > v.x + 6 * RIDGE_SCALE)) {
+    if (v.x < ridgeX(-24) && v.x > ridgeX(-58) && v.z < ridgeZ(18)) return { x: ridgeX(-14), z: Math.min(v.z, ridgeZ(2)) };
     // The squeeze between the west pit wall and the southwest yard wall traps
     // machines heading to the sluice or the creek. Climb out on the open gold side.
-    if (v.z < 18 && v.x <= -52 && v.x >= -66) return { x: -74, z: 24 };
-    if (v.x < -80) return { x: -74, z: Math.max(v.z, 18) };
+    if (v.z < ridgeZ(18) && v.x <= ridgeX(-52) && v.x >= ridgeX(-66)) return { x: ridgeX(-74), z: ridgeZ(24) };
+    if (v.x < ridgeX(-80)) return { x: ridgeX(-74), z: Math.max(v.z, ridgeZ(18)) };
     // Pass the starter pile on its yard side before turning west.
-    if (tx < -58 && v.x >= -24 && v.z < 25) return { x: Math.max(v.x, -10), z: 28 };
-    if (v.z < 18) return { x: Math.max(v.x, -16), z: 24 };
-    if (v.x < -66 && tx > -66) return { x: -60, z: 24 };
-    if (v.x > -68 && tx < -58) return { x: -74, z: 24 };
+    if (tx < ridgeX(-58) && v.x >= ridgeX(-24) && v.z < ridgeZ(25)) return { x: Math.max(v.x, ridgeX(-10)), z: ridgeZ(28) };
+    if (v.z < ridgeZ(18)) return { x: Math.max(v.x, ridgeX(-16)), z: ridgeZ(24) };
+    if (v.x < ridgeX(-66) && tx > ridgeX(-66)) return { x: ridgeX(-60), z: ridgeZ(24) };
+    if (v.x > ridgeX(-68) && tx < ridgeX(-58)) return { x: ridgeX(-74), z: ridgeZ(24) };
     return { x: tx, z: tz };
   }
   return { x: tx, z: tz };
@@ -556,7 +556,7 @@ export function resolveCircle(state: GameState, v: VehicleState, radius: number)
     return;
   }
   if (blockRoadGate(v.defId, v.x, v.z)) {
-    v.z = Math.min(v.z, v.x > 500 ? 78 : 63);
+    v.z = Math.min(v.z, v.x > 500 ? 78 : ridgeZ(63));
     v.speed = 0;
     v.status = "The north road is for the lowboy";
     return;
