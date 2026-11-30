@@ -201,12 +201,10 @@ export function mountGame(host: HTMLElement, hooks: Hooks) {
       panelOpen = open;
     },
     buy(id) {
-      if (id === "sluice") buySluicePlant(state);
-      else if (id === "wash") {
-        const msg = buyWashPlant(state);
+      if (id === "sluice" || id === "wash") {
+        const msg = id === "sluice" ? buySluicePlant(state) : buyWashPlant(state);
         if (msg) state.log.unshift(msg);
-      }
-      else if (isVehicleId(id)) buyVehicle(state, id);
+      } else if (isVehicleId(id)) buyVehicle(state, id);
       void persistBooks();
       push();
     },
@@ -763,7 +761,7 @@ export function mountGame(host: HTMLElement, hooks: Hooks) {
     if (area === "ridge") ctx.fillRect(sx(gate.x) - 2, sz(gate.z) - 2, 4, 4);
     for (const pad of PADS) {
       if (!padOpen(state, pad.kind) || !here(pad.x)) continue;
-      if (pad.kind === "crusher") continue;
+      if (pad.kind === "crusher" || pad.kind === "sluice") continue;
       ctx.fillStyle = pad.kind === "reclaim" ? "#e6b325" : "#e26a2c";
       ctx.beginPath();
       ctx.arc(sx(pad.x), sz(pad.z), 3, 0, Math.PI * 2);
@@ -792,6 +790,20 @@ export function mountGame(host: HTMLElement, hooks: Hooks) {
       ctx.moveTo(sx(p.x), sz(p.z));
       ctx.lineTo(sx(p.x + fx * 8), sz(p.z + fz * 8));
       ctx.stroke();
+    }
+    const sluicePad = state.sluice && area === "ridge" ? PADS.find((pad) => pad.kind === "sluice") : null;
+    if (sluicePad) {
+      const x = sx(sluicePad.x);
+      const z = sz(sluicePad.z);
+      ctx.save();
+      ctx.fillStyle = "#e6b325";
+      ctx.fillRect(x - 5, z - 5, 10, 10);
+      ctx.fillStyle = "#141210";
+      ctx.font = "bold 8px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("S", x, z);
+      ctx.restore();
     }
     }
     for (let i = floaters.length - 1; i >= 0; i--) {

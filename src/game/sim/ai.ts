@@ -71,6 +71,14 @@ function loaderCanCollectStockpile(state: GameState, skid: VehicleState, source:
   });
 }
 
+// A nearby crusher can clear a wheel loader's iron bucket before a distant
+// truck arrives. Use the same rule at the pad so the loader can actually tip.
+function shortCrusherHaul(state: GameState, loader: VehicleState, pad: ReturnType<typeof bestPad>) {
+  return wheelLoader(loader.defId) && loader.cargoOre === "iron" && pad?.kind === "crusher" &&
+    distTo(loader.x, loader.z, pad.x, pad.z) <= 24 &&
+    !lineFor(state, loader).some((truck) => distTo(loader.x, loader.z, truck.x, truck.z) <= 30);
+}
+
 export function aiControl(state: GameState, index: number): Control {
   const v = state.vehicles[index];
   const def = DEFS[v.defId];
@@ -167,10 +175,8 @@ export function aiControl(state: GameState, index: number): Control {
     if (!v.cargoOre) return;
     const loadsTrucks = fillsHaulers(def.id);
     if (loadsTrucks) {
-      // Stay put while a team truck is on the way. Only a lone loader with
-      // the plant in reach does a short self-haul.
-      if (teamHasTruck(state, v)) return;
       const pad = bestPad(state, v.cargoOre, v.x, v.z, v);
+      if (teamHasTruck(state, v) && !shortCrusherHaul(state, v, pad)) return;
       if (pad && distTo(v.x, v.z, pad.x, pad.z) <= shortCarryRange(v.x)) {
         target = pad;
         arrive = Math.max(5, pad.r * 0.62);
@@ -540,7 +546,10 @@ function fillSourceInReach(state: GameState, v: VehicleState) {
 /** Keep the bucket when still filling, or when a truck is in line for it. Trucks at a pad still dump. */
 function keepBucketAtPad(state: GameState, v: VehicleState, cap: number, phase: WorkOpts["phase"], seated = false) {
   if (DEFS[v.defId].receives || phase === "dump") return false;
-  if (fillsHaulers(v.defId) && lineFor(state, v).length > 0) return true;
+  if (fillsHaulers(v.defId) && lineFor(state, v).length > 0) {
+    const pad = nearestPad(state, v.x, v.z);
+    if (seated || !shortCrusherHaul(state, v, pad)) return true;
+  }
   if (!fillSourceInReach(state, v)) return false;
   // A player still on the pile should keep a full bucket too, instead of selling the instant it fills.
   if (seated) return true;

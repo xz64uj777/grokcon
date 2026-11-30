@@ -867,13 +867,17 @@ export function createWorld(host: HTMLElement): World {
     return { group, lease: false, sign, ownedTex, leaseTex, cut, lastDug: 0 };
   }
 
-  // The wash plant's pad only shows once it's bought.
+  // Plant models and signs share their unloading pad and purchase state.
+  const sluiceGroup = new THREE.Group();
+  sluiceGroup.visible = false;
+  scene.add(sluiceGroup);
   const washGroup = new THREE.Group();
   washGroup.visible = false;
   scene.add(washGroup);
   for (const pad of PADS) {
     if (pad.kind === "crusher") continue;
-    const into: THREE.Object3D = pad.kind === "wash" ? washGroup : scene;
+    const into: THREE.Object3D = pad.kind === "sluice" ? sluiceGroup : pad.kind === "wash" ? washGroup : scene;
+    if (pad.kind === "sluice") buildSluice(sluiceGroup, pad, track, box, steel, std);
     const ring = new THREE.Mesh(
       track(new THREE.TorusGeometry(pad.r * 0.72, 0.14, 6, 28)),
       pad.kind === "sluice" ? brassMat : beaconMat,
@@ -920,7 +924,6 @@ export function createWorld(host: HTMLElement): World {
   gatePost.position.set(GATE.x, 1.6, GATE.z);
   scene.add(gatePost);
 
-  buildSluice(scene, track, box, steel, std);
   let valley: Valley | null = null;
   let mountainReady = false;
 
@@ -1591,7 +1594,8 @@ export function createWorld(host: HTMLElement): World {
     }
     valley?.update(dt, state.wet ?? 0, !!state.washPlant);
     mountainLink.visible = mountainUnlockable(state) || mountainOpen(state);
-    washGroup.visible = !!state.washPlant;
+    sluiceGroup.visible = state.sluice;
+    washGroup.visible = state.washPlant;
     updateWeather(rainAt(state.market.seed, state.seconds), dt);
     applyNight(state);
     updateDrill(state);
@@ -1717,20 +1721,21 @@ function textTexture(text: string, accent: string) {
 }
 
 function buildSluice(
-  scene: THREE.Scene,
+  parent: THREE.Object3D,
+  pad: { x: number; z: number },
   track: <T extends { dispose: () => void }>(g: T) => T,
   box: (parent: THREE.Object3D, w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material, shadow?: boolean) => THREE.Mesh,
   steel: THREE.Material,
   std: (color: number, opts?: Partial<THREE.MeshStandardMaterialParameters>) => THREE.MeshStandardMaterial,
 ) {
   const root = new THREE.Group();
-  root.position.set(ridgeX(-80), 0, ridgeZ(36));
+  root.position.set(pad.x, heightAt(pad.x, pad.z), pad.z);
   box(root, 2.2, 1.6, 2.2, 0, 1.3, -3.2, steel);
   box(root, 1.4, 0.35, 8, 0, 1.15, 1, std(0x6e5a3a, { roughness: 0.7, metalness: 0.2 }));
   const water = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 0.12, 7.2)), std(0x3f7c84, { transparent: true, opacity: 0.75, roughness: 0.2, metalness: 0.1 }));
   water.position.set(0, 1.28, 1);
   root.add(water);
-  scene.add(root);
+  parent.add(root);
 }
 
 function buildCrusherDressing(

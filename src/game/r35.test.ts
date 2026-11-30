@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PADS } from "@/game/catalog";
-import { freshGame, step } from "@/game/sim";
+import { buySluicePlant, freshGame, step } from "@/game/sim";
 import { addFeedPile, feedId, feedTick, markFeedPaid, PREPAID_FEED_RATE } from "@/game/sim/feed";
 import { readSaveText, exportSave } from "@/game/save";
 import { buyVehicle } from "@/game/sim";
@@ -75,4 +75,22 @@ test("loader is not automatically taken from digging to process truck-paid sluic
   for (let i = 0; i < 4; i++) step(state, idle, 1 / 60, true);
   assert.notEqual(loader.status, "Heading to feed the plant");
   assert.notEqual(loader.status, "Feeding the sluice");
+});
+
+
+test("a purchased Ridge sluice pays for a gold delivery after reopening the save", () => {
+  const state = freshGame("Sluice purchase");
+  state.cash = 1_000_000;
+  state.watching = true;
+  assert.equal(buySluicePlant(state), "");
+  assert.equal(buyVehicle(state, "truck"), "");
+  const truck = state.vehicles.find((vehicle) => vehicle.defId === "truck")!;
+  Object.assign(truck, { x: sluice.x, z: sluice.z, hired: true, operator: true, cargo: 22, cargoOre: "gold" });
+  const restored = readSaveText(exportSave(state));
+  assert.ok(restored?.sluice);
+  const savedTruck = restored.vehicles.find((vehicle) => vehicle.uid === truck.uid)!;
+  const sales = step(restored, idle, 1 / 30, false).sales;
+  assert.ok(sales.some((sale) => sale.text.includes("Gold gravel") && Math.hypot(sale.x - sluice.x, sale.z - sluice.z) < 1));
+  assert.equal(savedTruck.cargo, 0);
+  assert.ok(restored.cash > state.cash);
 });
