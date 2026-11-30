@@ -5,7 +5,7 @@
  */
 export const X1 = 2000;
 export const MOUNTAIN_SPLIT = 1500;
-export const MOUNTAIN_BOUNDS = { minX: X1 - 80, maxX: X1 + 80, minZ: -68, maxZ: 66 };
+export const MOUNTAIN_BOUNDS = { minX: X1 - 120, maxX: X1 + 120, minZ: -105, maxZ: 66 };
 export const MOUNTAIN_CLAIM = 8;
 export const MOUNTAIN_CLAIM_PRICE = 150000;
 /** Lowboy and escort up the mountain road. */
@@ -19,18 +19,18 @@ export const MOUNTAIN_SPAWNS = [
   { x: X1, z: 56 },
 ];
 /** Ore mill at the camp, where everything from the summit is sold. */
-export const MILL = { x: X1 + 52, z: 50, r: 10 };
+export const MILL = { x: X1 + 76, z: 50, r: 10 };
 
 /** Summit mill pays per ton. Hard-rock gold is milled on site, close to the sluice's $300/t. */
 export const MILL_PRICE = { dirt: 10, iron: 80, copper: 175, gold: 285, silver: 150 } as const;
 
 /** Bench walls of the switchback. Each leaves one gap, alternating east and west. */
 export const SWITCHBACKS = [
-  { z: 30, gapX: X1 + 62 },
-  { z: 4, gapX: X1 - 62 },
-  { z: -22, gapX: X1 + 62 },
+  { z: 30, gapX: X1 + 74 },
+  { z: 4, gapX: X1 - 74 },
+  { z: -22, gapX: X1 + 74 },
 ];
-export const GAP_HALF = 12;
+export const GAP_HALF = 24;
 
 export function inMountain(x: number) {
   return x > MOUNTAIN_SPLIT;

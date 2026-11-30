@@ -179,7 +179,7 @@ export function log(state: GameState, msg: string) {
 export function freshGame(company: string): GameState {
   const name = company.trim().slice(0, 24) || "Ridge Ore Co.";
   return {
-    version: 5,
+    version: 6,
     ops: Ops.freshOps(),
     controlMode: "real",
     market: freshMarket(Math.floor(Math.random() * 0xffffffff), MARKET_KEYS),

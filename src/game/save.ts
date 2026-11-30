@@ -1,7 +1,8 @@
+import { X1 } from "@/game/mountain";
 import { PRICES as OPS_PRICES, applyRipped, readOps } from "@/game/ops";
 import { CLAIMS, DEFS, PADS, SLUICE, boundsFor, isOreId, isVehicleId, upgradeCost, ridgeX, ridgeZ } from "@/game/catalog";
 import { onHaulRoad } from "@/game/lowboy";
-import { WASH_PLANT, areaOf, loosePileX } from "@/game/river";
+import { WASH_PLANT, X0, areaOf, loosePileX } from "@/game/river";
 import { homeTool, type ToolState } from "@/game/controls";
 import { DAY_SECONDS, freshMarket, type Market } from "@/game/market";
 import { MARKET_KEYS, ensureLowboy, freshGame, homeClaim } from "@/game/sim";
@@ -9,7 +10,7 @@ import { numberFleet } from "@/game/sim/world";
 import type { Deposit, GameState, UpgradeKind, VehicleState } from "@/game/types";
 
 /** Current save format. Version 1 saves (before realistic controls) are upgraded on load. */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 const KEY = "ridge-ore.save";
 const BAK = "ridge-ore.save.bak";
@@ -49,13 +50,19 @@ const OLD_RIDGE_SITES: Record<string, { x: number; z: number }[]> = {
   "deep-copper": [{ x: 18, z: -36 }],
 };
 
+const PRIOR_REGIONAL_SITES = new Map<string, readonly [number, number]>([
+  ["summit-gold", [X1 - 40, -50]],
+  ["ice-copper", [X1 + 10, -52]],
+  ["scree-iron", [X1 + 30, -8]],
+]);
+
 function nearSite(x: number, z: number, tx: number, tz: number, r = 8) {
   return Math.hypot(x - tx, z - tz) <= r;
 }
 
 /** True when this save still uses the compact Ridge layout and should be stretched once. */
 function ridgeLayoutPending(deposits: unknown, version: unknown): boolean {
-  if (version === SAVE_VERSION) return false;
+  if (typeof version === "number" && version >= 5) return false;
   let compact = 0;
   let spaced = 0;
   if (Array.isArray(deposits)) {
@@ -72,7 +79,7 @@ function ridgeLayoutPending(deposits: unknown, version: unknown): boolean {
     }
   }
   if (spaced > 0 && compact === 0) return false;
-  return compact > 0 || (typeof version === "number" && version < SAVE_VERSION);
+  return compact > 0 || (typeof version === "number" && version < 5);
 }
 
 function migrateRidgePos(x: number, z: number, pending: boolean) {
@@ -240,8 +247,10 @@ function sanitize(raw: unknown): GameState | null {
         (d.id === "starter" && typeof s.x === "number" && typeof s.z === "number" &&
           Math.hypot(s.x + 2, s.z - 22) <= 6) ||
         (d.id === "iron" && s.x === -16 && s.z === -16);
+      const priorSite = PRIOR_REGIONAL_SITES.get(d.id);
+      const relocatedSite = o.version < 6 && priorSite && s.x === priorSite[0] && s.z === priorSite[1];
       // Faces never move between areas.
-      if (!priorRidgeSite && areaOf(typeof s.x === "number" ? s.x : d.x) === areaOf(d.x)) {
+      if (!priorRidgeSite && !relocatedSite && areaOf(typeof s.x === "number" ? s.x : d.x) === areaOf(d.x)) {
         const rawX = typeof s.x === "number" ? s.x : d.x;
         const rawZ = typeof s.z === "number" ? s.z : d.z;
         const at = migrateRidgePos(rawX, rawZ, stretchRidge);
@@ -298,13 +307,12 @@ function sanitize(raw: unknown): GameState | null {
     }
     // Feed piles belong to their plant, including saves from before a plant moved.
     for (const d of state.deposits) {
-      if (d.id === "feed-sluice" || d.id.startsWith("feed-sluice--")) {
-        const side = d.id !== "feed-sluice";
-        const pad = PADS.find((p) => p.id === "sluice");
-        if (!pad) continue;
-        d.x = pad.x + (side ? 8 : 0);
-        d.z = pad.z + (side ? 8 : 0);
-      }
+      const pad = PADS.find((p) => (p.id === "sluice" || p.id === "mill") &&
+        (d.id === `feed-${p.id}` || d.id.startsWith(`feed-${p.id}--`)));
+      if (!pad) continue;
+      const offset = d.id === `feed-${pad.id}` ? 0 : 8;
+      d.x = pad.x + offset;
+      d.z = pad.z + offset;
     }
     // Each loose pile comes back on its own (no merging), so heaps keep their size and shape.
   }

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ridgeX, ridgeZ } from "@/game/catalog";
-import { MOUNTAIN_CLAIM, MOUNTAIN_HAUL_FEE, X1, benchAt, coldFactor, switchbackBlocks, switchbackWaypoint, SWITCHBACKS } from "@/game/mountain";
+import { MILL, MOUNTAIN_CLAIM, MOUNTAIN_HAUL_FEE, X1, benchAt, coldFactor, switchbackBlocks, switchbackWaypoint, SWITCHBACKS } from "@/game/mountain";
 import { areaOf } from "@/game/river";
 import { boundsFor, CLAIMS, PADS } from "@/game/catalog";
 import { buyClaim, buyVehicle, freshGame, groundFactor, haulMachine, haulTarget, currentArea, step, buildHud, ensureLowboy, toggleCrew } from "@/game/sim";
@@ -26,7 +26,7 @@ function withSeededRandom<T>(seed: number, run: () => T): T {
 test("mountain is its own area with its own bounds, lease and mill", () => {
   assert.equal(areaOf(X1), "mountain");
   assert.equal(areaOf(1000), "river");
-  assert.equal(boundsFor(X1).minX, X1 - 80);
+  assert.equal(boundsFor(X1).minX, X1 - 120);
   assert.ok(CLAIMS.some((c) => c.id === MOUNTAIN_CLAIM && c.price === 150000));
   assert.ok(PADS.some((p) => areaOf(p.x) === "mountain"));
 });
@@ -138,20 +138,20 @@ test("fix: summit mill pays near sluice price for gold, even with the sluice pre
   buyVehicle(s, "truck");
   const t = s.vehicles[s.vehicles.length - 1];
   s.active = s.vehicles.length - 1;
-  t.x = 2052; t.z = 50; t.cargo = 7; t.cargoOre = "gold"; t.cargoPurity = 0.95; t.tool.lift = 0.9;
+  t.x = MILL.x; t.z = MILL.z; t.cargo = 7; t.cargoOre = "gold"; t.cargoPurity = 0.95; t.tool.lift = 0.9;
   const c0 = s.cash;
   for (let i = 0; i < 90; i++) step(s, { throttle: 0, steer: 0, action: true }, 1 / 30, true);
   // The truck is paid when it dumps. Feeding the pile later must not pay again.
   assert.equal(t.cargo < 0.05, true);
   assert.ok(s.cash - c0 > 1000, `dump paid ${s.cash - c0}`);
-  const pile = s.deposits.find((d) => d.kind === "pile" && d.ore === "gold" && Math.hypot(d.x - 2052, d.z - 50) < 12);
+  const pile = s.deposits.find((d) => d.kind === "pile" && d.ore === "gold" && Math.hypot(d.x - MILL.x, d.z - MILL.z) < 12);
   // Prepaid loads now run quickly through the plant conveyor. The original
   // test expected the paid stockpile to linger (which caused the traffic jam).
   assert.ok(!pile || pile.tons < 5, "paid truck inventory is not clearing");
   buyVehicle(s, "loader");
   const l = s.vehicles[s.vehicles.length - 1];
   s.active = s.vehicles.length - 1;
-  l.x = 2052; l.z = 50;
+  l.x = MILL.x; l.z = MILL.z;
   const c1 = s.cash;
   for (let i = 0; i < 400; i++) step(s, { throttle: 0, steer: 0, action: true }, 1 / 30, true);
   assert.ok(s.cash - c1 < 200, `fed an already-paid pile for ${s.cash - c1}`);

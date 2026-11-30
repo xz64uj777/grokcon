@@ -120,7 +120,7 @@ export type Blast = {
 };
 
 export type GameState = {
-  version: 5;
+  version: 6;
   /** Monotonically ordered save timestamp; absent on saves from earlier releases. */
   saveRevision?: number;
   /** Round 3 site operations (fuel, tires, reputation, events...). */

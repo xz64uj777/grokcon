@@ -4,6 +4,8 @@ import { drapeMesh, heightAt } from "@/game/terrain";
 import { hillBlocksRoad } from "@/game/lowboy";
 import { MILL, MOUNTAIN_BOUNDS as B, SWITCHBACKS, GAP_HALF, X1, switchbackBlocks } from "@/game/mountain";
 
+import { BASE_DEPOSITS } from "@/game/catalog";
+
 type Track = <T extends { dispose: () => void }>(g: T) => T;
 type Std = (color: number, opts?: Partial<THREE.MeshStandardMaterialParameters>) => THREE.MeshStandardMaterial;
 
@@ -55,7 +57,11 @@ export function buildMountain(scene: THREE.Scene, track: Track, std: Std, segmen
     px = w.gapX;
     pz = w.z - 13;
   }
-  lane(px, pz, X1 - 40, pz);
+  const summitRoadZ = pz - 15;
+  lane(px, pz, px, summitRoadZ);
+  const summitFaces = BASE_DEPOSITS.filter((site) => site.id === "summit-gold" || site.id === "ice-copper");
+  lane(px, summitRoadZ, Math.min(...summitFaces.map((site) => site.x)), summitRoadZ);
+  for (const site of summitFaces) lane(site.x, summitRoadZ, site.x, site.z + site.radius);
 
   // Snow caps on the bench walls.
   const snow = std(0xf4f7f9, { roughness: 0.9 });
