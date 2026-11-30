@@ -185,8 +185,13 @@ function sanitize(raw: unknown): GameState | null {
       const s = saved.get(d.id);
       if (!s) continue;
       d.tons = num(s.tons, d.tons, 0, Math.max(d.max * 3, 2000));
+      // Relocate the original Ridge sites without changing their IDs or reserves.
+      const priorRidgeSite =
+        (d.id === "starter" && typeof s.x === "number" && typeof s.z === "number" &&
+          Math.hypot(s.x + 2, s.z - 22) <= 6) ||
+        (d.id === "iron" && s.x === -16 && s.z === -16);
       // Faces never move between areas.
-      if (areaOf(typeof s.x === "number" ? s.x : d.x) === areaOf(d.x)) {
+      if (!priorRidgeSite && areaOf(typeof s.x === "number" ? s.x : d.x) === areaOf(d.x)) {
         d.x = posX(s.x, d.x);
         d.z = posZ(s.z, s.x, d.z);
       }
