@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ridgeX, ridgeZ } from "@/game/catalog";
-import { freshGame, step, buyVehicle, buyClaim, toggleCrew, crewAssignment, crewDisplayStatus, buildHud } from "@/game/sim";
+import { freshGame, step, buyVehicle, buyClaim, toggleCrew, crewAssignment, crewDisplayStatus, buildHud, assignCrew, setCrewSource } from "@/game/sim";
 import { crewBoard } from "@/game/crew-help";
 
 const idle = { throttle: 0, steer: 0, action: false };
@@ -133,4 +133,24 @@ test("two trucks stay on the same loader team and both get loaded", () => {
   assert.equal(crewAssignment(s, t1)?.team, job?.team);
   assert.equal(crewAssignment(s, t2)?.team, job?.team);
   assert.ok(hauled.size === 2 || pile.tons < 20, `only ${hauled.size} truck(s) hauled; pile ${pile.tons.toFixed(1)} t`);
+});
+
+test("a loaded payloader uses an adjacent crusher while its assigned truck is far away", () => {
+  const state = setupRidge();
+  const pile = state.deposits.find((deposit) => deposit.id === "starter")!;
+  const loader = hireAt(state, "loader", pile.x, pile.z + 5);
+  const truck = hireAt(state, "truck", ridgeX(63), ridgeZ(61));
+  const crusher = state.vehicles.find((vehicle) => vehicle.defId === "crusher")!;
+  Object.assign(crusher, { x: pile.x + 16, z: pile.z + 8 });
+  Object.assign(loader, { cargo: 8, cargoOre: "iron" });
+  assert.equal(assignCrew(state, state.vehicles.indexOf(loader), "new"), "");
+  assert.equal(assignCrew(state, state.vehicles.indexOf(truck), "1"), "");
+  assert.equal(setCrewSource(state, 1, "starter"), "");
+  state.active = 0;
+  let sold = false;
+  for (let i = 0; i < 30 * 15 && !sold; i++) {
+    const fx = step(state, idle, 1 / 30, false);
+    sold = fx.sales.some((sale) => sale.text.includes("Iron") && Math.hypot(sale.x - loader.x, sale.z - loader.z) < 1);
+  }
+  assert.ok(sold, loader.status);
 });
