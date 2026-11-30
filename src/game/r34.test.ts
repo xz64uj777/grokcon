@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { VehicleId } from "@/game/types";
+import type { Deposit, VehicleId } from "@/game/types";
 import { HAUL_ROAD, RIDGE_SPUR, RIDGE_YARD } from "@/game/lowboy";
 import { MOUNTAIN_BOUNDS, X1 } from "@/game/mountain";
 import { areaOf, RIVER_BOUNDS, X0 } from "@/game/river";
@@ -338,7 +338,7 @@ test("version 5 books relocate regional sites once and preserve machines, cargo,
   const restored = readSaveText(JSON.stringify(old));
   assert.ok(restored);
   for (const id of Object.keys(legacySites)) {
-    const site = restored.deposits.find((deposit) => deposit.id === id)!;
+    const site: Deposit = restored.deposits.find((deposit) => deposit.id === id)!;
     const current = BASE_DEPOSITS.find((deposit) => deposit.id === id)!;
     assert.deepEqual([site.x, site.z, site.tons, site.overburden], [current.x, current.z, 123, 4]);
   }
