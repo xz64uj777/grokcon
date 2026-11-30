@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { PADS } from "@/game/catalog";
 import { BRIDGE, BRIDGE_TOP, MUD_ZONES, RIVER, RIVER_BOUNDS, RIVER_CAMP, WASH_PLANT, WEST_BARGE, X0 } from "@/game/river";
-import { buildBackdrop, buildPitWalls, buildScatter, dirtTexture, gravelTexture } from "@/game/scenery";
+import { buildBackdrop, buildPitWalls, buildRoads, buildScatter, dirtTexture, gravelTexture } from "@/game/scenery";
 
 type Track = <T extends { dispose: () => void }>(g: T) => T;
 type Std = (color: number, opts?: Partial<THREE.MeshStandardMaterialParameters>) => THREE.MeshStandardMaterial;
@@ -50,9 +50,9 @@ export function buildValley(
 ): Valley {
   // Ground: greener, gravelly valley floor.
   const groundTex = track(dirtTexture());
-  const ground = new THREE.Mesh(track(new THREE.PlaneGeometry(360, 340)), std(0xb9b48f, { map: groundTex, roughness: 1 }));
+  const ground = new THREE.Mesh(track(new THREE.PlaneGeometry(RIVER_BOUNDS.maxX - RIVER_BOUNDS.minX + 176, RIVER_BOUNDS.maxZ - RIVER_BOUNDS.minZ + 144)), std(0xb9b48f, { map: groundTex, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(X0, 0, 0);
+  ground.position.set((RIVER_BOUNDS.minX + RIVER_BOUNDS.maxX) / 2, 0, 0);
   ground.receiveShadow = true;
   scene.add(ground);
 
@@ -225,6 +225,12 @@ export function buildValley(
   campSign.scale.set(7, 3, 1);
   scene.add(campSign);
 
+  const railApproach = loadout ? [
+    { x: (RIVER_CAMP.x + loadout.x) / 2, z: RIVER_CAMP.z, w: loadout.x - RIVER_CAMP.x + 8, h: 8 },
+    { x: loadout.x, z: (RIVER_CAMP.z + loadout.z) / 2, w: 8, h: RIVER_CAMP.z - loadout.z + 8 },
+  ] : [];
+  if (railApproach.length) buildRoads(scene, track, railApproach);
+
   // Trees, scrub and boulders, kept off the river, mud, bridge and pads.
   const avoid = (x: number, z: number) =>
     Math.abs(x - RIVER.x) < RIVER.halfWidth + 6 ||
@@ -235,8 +241,8 @@ export function buildValley(
     Math.abs(z - BRIDGE.z) < 9 ||
     Math.hypot(x - (X0 - 72), z) < 16 ||
     Math.hypot(x - (X0 + 74), z + 22) < 20;
-  buildScatter(scene, track, [], rich, { cx: X0, bounds: RIVER_BOUNDS, avoid, seed: 311 });
-  buildScatter(scene, track, [], rich, { cx: X0, bounds: RIVER_BOUNDS, avoid, seed: 977 });
+  buildScatter(scene, track, railApproach, rich, { cx: X0, bounds: RIVER_BOUNDS, avoid, seed: 311 });
+  buildScatter(scene, track, railApproach, rich, { cx: X0, bounds: RIVER_BOUNDS, avoid, seed: 977 });
   buildBackdrop(scene, track, X0, false, 0x7f7a5a);
 
   // Fence posts round the valley.
@@ -256,7 +262,7 @@ export function buildValley(
   const reeds: THREE.BufferGeometry[] = [];
   for (let i = 0; i < (rich ? 70 : 40); i++) {
     const side = i % 2 ? 1 : -1;
-    const z = RIVER.minZ + ((i * 53) % 140);
+    const z = RIVER.minZ + ((i * 53) % (RIVER.maxZ - RIVER.minZ));
     if (Math.abs(z - BRIDGE.z) < 8) continue;
     const g = new THREE.ConeGeometry(0.35, 1.4 + (i % 4) * 0.25, 4);
     g.translate(RIVER.x + side * (RIVER.halfWidth + 0.6 + (i % 3) * 0.5), 0.7, z);

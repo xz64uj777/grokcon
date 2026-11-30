@@ -68,8 +68,9 @@ test("a plant pile that was already paid does not pay again after reload", () =>
   assert.equal(buyVehicle(s, "truck"), "");
   const t = s.vehicles.find((v) => v.defId === "truck")!;
   s.active = s.vehicles.indexOf(t);
-  t.x = 2052;
-  t.z = 50;
+  const mill = PADS.find((pad) => pad.kind === "mill")!;
+  t.x = mill.x;
+  t.z = mill.z;
   t.cargo = 8;
   t.cargoOre = "gold";
   t.cargoPurity = 1;
@@ -302,8 +303,51 @@ test("Ridge is about 1.5× roomier and stays south of the shared north road", ()
   assert.ok(BOUNDS.maxZ - BOUNDS.minZ > 140 * 1.4, "ridge depth did not grow");
   assert.ok(BOUNDS.maxZ < HAUL_ROAD.minZ - 4, `ridge fence ${BOUNDS.maxZ} would overlap the haul road at ${HAUL_ROAD.minZ}`);
   assert.ok(BOUNDS.maxX < 500, "ridge spilled toward the valley");
-  assert.deepEqual(RIVER_BOUNDS, { minX: X0 - 92, maxX: X0 + 92, minZ: -112, maxZ: 84 });
-  assert.deepEqual(MOUNTAIN_BOUNDS, { minX: X1 - 80, maxX: X1 + 80, minZ: -68, maxZ: 66 });
+});
+
+test("the Valley and Mountain have wider work areas clear of the shared north road", () => {
+  assert.equal(RIVER_BOUNDS.maxX - RIVER_BOUNDS.minX, 276);
+  assert.equal(MOUNTAIN_BOUNDS.maxX - MOUNTAIN_BOUNDS.minX, 240);
+  assert.ok(RIVER_BOUNDS.minZ < -112 && MOUNTAIN_BOUNDS.minZ < -68);
+  assert.ok(RIVER_BOUNDS.maxZ < HAUL_ROAD.minZ && MOUNTAIN_BOUNDS.maxZ < HAUL_ROAD.minZ);
+  for (const site of [...BASE_DEPOSITS, ...PADS]) {
+    if (areaOf(site.x) === "ridge") continue;
+    const bounds = areaOf(site.x) === "river" ? RIVER_BOUNDS : MOUNTAIN_BOUNDS;
+    assert.ok(site.x > bounds.minX && site.x < bounds.maxX && site.z > bounds.minZ && site.z < bounds.maxZ, site.id);
+  }
+});
+
+test("version 5 books relocate regional sites once and preserve machines, cargo, and paid mill stock", () => {
+  const state = freshGame("Expanded regions");
+  state.claims = [1, 4, 5, 8];
+  const truck = makeVehicle("truck", 7);
+  Object.assign(truck, { x: X1 + 64, z: 31, cargo: 12, cargoOre: "gold", workFace: "summit-gold" });
+  state.vehicles.push(truck);
+  const old = JSON.parse(exportSave(state));
+  old.version = 5;
+  const legacySites = {
+    "summit-gold": [X1 - 40, -50],
+    "ice-copper": [X1 + 10, -52],
+    "scree-iron": [X1 + 30, -8],
+  };
+  for (const [id, [x, z]] of Object.entries(legacySites)) {
+    const site = old.deposits.find((deposit: { id: string }) => deposit.id === id);
+    Object.assign(site, { x, z, tons: 123, overburden: 4 });
+  }
+  old.deposits.push({ id: "feed-mill", kind: "pile", ore: "gold", x: X1 + 52, z: 50, tons: 8, paidTons: 8, claim: 8 });
+  const restored = readSaveText(JSON.stringify(old));
+  assert.ok(restored);
+  for (const id of Object.keys(legacySites)) {
+    const site = restored.deposits.find((deposit) => deposit.id === id)!;
+    const current = BASE_DEPOSITS.find((deposit) => deposit.id === id)!;
+    assert.deepEqual([site.x, site.z, site.tons, site.overburden], [current.x, current.z, 123, 4]);
+  }
+  const savedTruck = restored.vehicles.find((vehicle) => vehicle.uid === truck.uid)!;
+  assert.deepEqual([savedTruck.x, savedTruck.z, savedTruck.cargo, savedTruck.workFace], [truck.x, truck.z, 12, "summit-gold"]);
+  const stock = restored.deposits.find((deposit) => deposit.id === "feed-mill")!;
+  const mill = PADS.find((pad) => pad.kind === "mill")!;
+  assert.deepEqual([stock.x, stock.z, stock.tons, stock.paidTons], [mill.x, mill.z, 8, 8]);
+  assert.deepEqual(readSaveText(exportSave(restored))?.deposits, restored.deposits);
 });
 
 test("Ridge faces, pads, and walls keep their spacing and do not overlap badly", () => {

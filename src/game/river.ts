@@ -16,10 +16,10 @@ export function areaOf(x: number): AreaId {
 }
 
 /** Playable valley. The south side is long enough for a gold-bar lineup to finish backing in. The north posts stop short of the haul road. */
-export const RIVER_BOUNDS = { minX: X0 - 92, maxX: X0 + 92, minZ: -112, maxZ: 84 };
+export const RIVER_BOUNDS = { minX: X0 - 92, maxX: X0 + 184, minZ: -160, maxZ: 84 };
 
 /** River runs north-south through the middle of the valley, out to the fence. */
-export const RIVER = { x: X0, halfWidth: 7, minZ: -112, maxZ: 84 };
+export const RIVER = { x: X0, halfWidth: 7, minZ: RIVER_BOUNDS.minZ, maxZ: RIVER_BOUNDS.maxZ };
 
 /** The one bridge across. Deck runs east-west, centred on z = BRIDGE.z. */
 export const BRIDGE = { x: X0, z: 8, halfLength: 11, halfWidth: 4.2, limit: 32 };

@@ -15,6 +15,7 @@ import {
   plannedPad,
 } from "@/game/sim";
 import { X0 } from "@/game/river";
+import { PADS } from "@/game/catalog";
 
 const idle = { throttle: 0, steer: 0, action: false };
 
@@ -87,7 +88,7 @@ function loadTruck(t: ReturnType<typeof hireAt>, ore: "gold" | "copper", x: numb
 }
 
 function haulOnce(s: ReturnType<typeof freshGame>, t: ReturnType<typeof hireAt>, seconds = 45) {
-  const loadout = { x: X0 + 74, z: 30 };
+  const loadout = PADS.find((pad) => pad.kind === "loadout")!;
   const wash = { x: X0 + 58, z: 18 };
   let firstDrop: { x: number; z: number } | null = null;
   let worstStuck = 0;

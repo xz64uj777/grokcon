@@ -8,7 +8,7 @@ import { terrainMeshSegments } from "@/game/terrain-detail";
 import * as THREE from "three";
 import { BLOCKS, BOUNDS, DEFS, GATE, ORES, PADS, PIT, RIDGE_SCALE, ridgeX, ridgeZ, type BlockKind } from "@/game/catalog";
 import { DECK_Y, HAUL_ROAD, HITCH_Z, MOUNTAIN_GATE_X, MOUNTAIN_LINK, MOUNTAIN_ROAD, MOUNTAIN_SPUR, PASS_SUMMIT_X, RIDGE_SPUR, VALLEY_GATE_X, VALLEY_SPUR, hillBlocksRoad } from "@/game/lowboy";
-import { X1 } from "@/game/mountain";
+import { MILL, X1 } from "@/game/mountain";
 import { X0, areaOf, bridgeDeckY, rainAt } from "@/game/river";
 import { buildValley, type Valley } from "@/game/valley";
 import { needsDistantScenery } from "@/game/region-scenery";
@@ -263,7 +263,7 @@ export function createWorld(host: HTMLElement): World {
     minZ: MOUNTAIN_ROAD.minZ - 70,
     maxZ: MOUNTAIN_ROAD.maxZ + 70,
   };
-  const linkCamp = { minX: X1 - 40, maxX: X1 + 56, minZ: 46, maxZ: 56 };
+  const linkCamp = { minX: X1 - 40, maxX: MILL.x + 4, minZ: 46, maxZ: 56 };
   const dirtMat = std(0x9a907c, { roughness: 1 });
   const snowMat = std(0xe7eef2, { roughness: 0.9, flatShading: true });
   const pineMat = std(0x2c4a38, { roughness: 1, flatShading: true });
