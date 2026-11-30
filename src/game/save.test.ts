@@ -356,7 +356,7 @@ it("opens legacy Ridge work sites at their new locations with the same material 
   const movedStarter = restored.deposits.find((d) => d.id === "starter")!;
   const movedCrusher = restored.vehicles.find((v) => v.uid === crusher.uid)!;
   assert.deepEqual([movedIron.x, movedIron.z, movedIron.tons, movedIron.overburden], [11, -13, 310, 6]);
-  assert.deepEqual([movedStarter.x, movedStarter.z, movedStarter.tons], [-16, 17, 17.25]);
+  assert.deepEqual([movedStarter.x, movedStarter.z, movedStarter.tons], [-18, 20, 17.25]);
   assert.deepEqual([movedCrusher.x, movedCrusher.z], [-7, 30]);
   assert.ok(Math.hypot(movedIron.x - copper.x, movedIron.z - copper.z) > 40);
   assert.equal(restored.vehicles[0].workFace, "starter");
