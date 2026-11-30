@@ -186,6 +186,7 @@ export type UpgradeCard = {
 };
 
 export type CrewCard = {
+  uid: string;
   index: number;
   name: string;
   /** Yard this machine belongs to. The office crew tabs filter on this. */

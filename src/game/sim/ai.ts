@@ -28,7 +28,7 @@ const crewPush = new WeakMap<VehicleState, { phase: "in" | "out"; t: number }>()
 /** The nearest idle dozer, or else loader, clears a rockslide. A pinned face stays on the dig. */
 function slideJob(state: GameState, v: VehicleState): Control | null {
   if (v.defId !== "dozer" && !wheelLoader(v.defId)) return null;
-  if (v.cargo > 0.25 || facePin(state, v)) return null;
+  if (v.cargo > 0.25 || facePin(state, v) || (v.defId === "dozer" && v.crewId != null)) return null;
   const slide = state.deposits.find((d) => d.id === "slide-gap" && d.tons > 0.2);
   if (!slide || !sameArea(slide, v)) return null;
   if (v.workClaim != null && v.workClaim !== slide.claim) return null;
@@ -36,7 +36,7 @@ function slideJob(state: GameState, v: VehicleState): Control | null {
   let best = v;
   let bestD = distTo(v.x, v.z, slide.x, slide.z);
   for (const o of state.vehicles) {
-    if (o === v || !o.operator || facePin(state, o)) continue;
+    if (o === v || !o.operator || facePin(state, o) || (o.defId === "dozer" && o.crewId != null)) continue;
     if (o.defId !== "dozer" && !wheelLoader(o.defId)) continue;
     if (!sameArea(o, slide) || (o.workClaim != null && o.workClaim !== slide.claim)) continue;
     if ((state.deck ?? []).includes(o.uid) || o.cargo > 0.25) continue;
@@ -185,7 +185,9 @@ export function aiControl(state: GameState, index: number): Control {
       const d0 = distTo(v.x, v.z, d.x, d.z);
       return (unit * Math.min(d.tons, 50)) / (d0 + 10) + (d0 < 40 ? 1000 : 0) + (d.ore === "dirt" ? 0 : 2000) + washScore(state, d.ore);
     };
-    const vein = commitVein(state, v, bestVein(state, v, null), scoreVein);
+    const teamFace = v.defId === "dozer" && v.crewId != null ? plannedDeposit(state, v) : undefined;
+    const vein = teamFace === undefined ? commitVein(state, v, bestVein(state, v, null), scoreVein) :
+      teamFace?.kind === "vein" && teamFace.tons >= 0.35 && !cannotCrossTo(state, v, teamFace.x) ? teamFace : null;
     if (vein) {
       const cut = faceOf(vein);
       const name = prettySign(vein.sign);
@@ -215,7 +217,7 @@ export function aiControl(state: GameState, index: number): Control {
         v.status = `Backing off ${name}`;
         return { throttle: -0.48, steer: clamp(-diff * 0.35, -1, 1), action: false, brake: 0 };
       }
-    } else label = "No face in reach";
+    } else label = teamFace === undefined ? "No face in reach" : "Waiting for a team face";
   } else if (def.dig > 0) {
     const plannedSource = plannedDeposit(state, v);
     const aid = !full ? loaderToOrphanHeavy(state, v) : null;

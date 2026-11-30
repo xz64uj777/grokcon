@@ -16,7 +16,7 @@ import {
   sellVehicle,
 } from "@/game/sim";
 import { loadingZone } from "@/game/sim/bay";
-import { readSaveText } from "@/game/save";
+import { exportSave, readSaveText } from "@/game/save";
 
 const idle = { throttle: 0, steer: 0, action: false };
 
@@ -186,15 +186,28 @@ test("manual crew membership and targets survive a reload", () => {
   assert.equal(loaded.crews[0].destKind, "crusher");
 });
 
-test("a dozer cannot join a haul crew, and selling the last member drops an empty team", () => {
+test("a dozer supports the team face after reload and the last sale drops the team", () => {
   const s = setupRidge();
   const loader = hireAt(s, "loader", -14, 22);
   const dozer = hireAt(s, "dozer", 0, 20);
-  assert.match(assignCrew(s, s.vehicles.indexOf(dozer), "new"), /does not join/);
-  assert.equal(dozer.crewId, null);
+  const truck = hireAt(s, "truck", 12, 30);
   assert.equal(assignCrew(s, s.vehicles.indexOf(loader), "new"), "");
-  assert.equal(s.crews.some((c) => c.id === 1), true);
+  assert.equal(assignCrew(s, s.vehicles.indexOf(dozer), "1"), "");
+  assert.equal(assignCrew(s, s.vehicles.indexOf(truck), "1"), "");
+  assert.equal(setCrewSource(s, 1, "iron"), "");
+  const restored = readSaveText(exportSave(s));
+  assert.ok(restored);
+  const savedDozer = restored.vehicles.find((v) => v.uid === dozer.uid)!;
+  const savedTruck = restored.vehicles.find((v) => v.uid === truck.uid)!;
+  assert.equal(crewAssignment(restored, savedDozer)?.role, "dozer");
+  assert.equal(crewAssignment(restored, savedDozer)?.sourceId, "iron");
+  assert.equal(crewAssignment(restored, savedTruck)?.partnerUids[0], loader.uid);
+  assert.ok(buildHud(restored, true).crew.find((card) => card.uid === dozer.uid)?.crewOptions.some((option) => option.value === "1"));
+  assert.equal(setCrewSource(s, 1, null), "");
   assert.equal(sellVehicle(s, s.vehicles.indexOf(loader)), "");
+  assert.equal(sellVehicle(s, s.vehicles.indexOf(truck)), "");
+  assert.equal(s.crews.some((c) => c.id === 1), true);
+  assert.equal(sellVehicle(s, s.vehicles.indexOf(dozer)), "");
   assert.equal(s.crews.some((c) => c.id === 1), false);
 });
 
