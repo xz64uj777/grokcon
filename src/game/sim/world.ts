@@ -2,7 +2,7 @@
 
 import * as Ops from "@/game/ops";
 import { MOUNTAIN_CLAIM, MOUNTAIN_HAUL_FEE, X1 } from "@/game/mountain";
-import { BASE_DEPOSITS, DEFS, GATE, PADS, SPAWNS, START_CASH } from "@/game/catalog";
+import { BASE_DEPOSITS, DEFS, GATE, PADS, SPAWNS, START_CASH, ridgeX, ridgeZ } from "@/game/catalog";
 import { BRIDGE, HAUL_FEE, UNLOCK_CLAIM, VALLEY_CLAIMS, X0, areaOf, RIVER } from "@/game/river";
 import { homeTool } from "@/game/controls";
 import { freshMarket } from "@/game/market";
@@ -37,8 +37,8 @@ export function faceOf(d: Deposit) {
   // so the crew does not walk into the corner between the west and southwest walls.
   if (d.id === "gold") {
     // Stand on the east lip of the creek, not in the west fence pocket.
-    if (x < -74) x = -74;
-    if (z < 16) z = 16;
+    if (x < ridgeX(-74)) x = ridgeX(-74);
+    if (z < ridgeZ(16)) z = ridgeZ(16);
   }
   // The south gold bar walks into the truck lineup as it is mined. Keep the face
   // on the open (bridge) side of the bar.
@@ -179,7 +179,7 @@ export function log(state: GameState, msg: string) {
 export function freshGame(company: string): GameState {
   const name = company.trim().slice(0, 24) || "Ridge Ore Co.";
   return {
-    version: 4,
+    version: 5,
     ops: Ops.freshOps(),
     controlMode: "real",
     market: freshMarket(Math.floor(Math.random() * 0xffffffff), MARKET_KEYS),
@@ -202,8 +202,8 @@ export function freshGame(company: string): GameState {
     vehicles: (() => {
       const pickup = makeVehicle("pickup", 0);
       const plant = makeVehicle("crusher", 1);
-      plant.x = 34;
-      plant.z = 36;
+      plant.x = ridgeX(34);
+      plant.z = ridgeZ(36);
       plant.yaw = Math.PI;
       return [pickup, plant];
     })(),
@@ -342,7 +342,7 @@ export function orderArea(state: GameState, m: VehicleState): AreaId | null {
 export function yardPad(area: AreaId) {
   if (area === "mountain") return { x: X1 - 30, z: 52 };
   if (area === "river") return { x: X0 + 46, z: 40 };
-  return { x: -8, z: 44 };
+  return { x: ridgeX(-8), z: ridgeZ(44) };
 }
 
 /** North road between yards, then a straight run once both ends are on the same map. */

@@ -7,9 +7,33 @@ export const HIRE_COST = 800;
 export const CREW_KEEP = 0.85;
 export const START_CASH = 350;
 
-export const BOUNDS = { minX: -96, maxX: 96, minZ: -72, maxZ: 68 };
-export const GATE = { x: -8, z: 20 };
-export const PIT = { x: -6, z: -22, rx: 46, rz: 32 };
+/** Uniform Ridge-only spacing. Origin is the north yard so the pit grows south,
+ *  west, and east, and the fence stays south of the shared haul road. */
+export const RIDGE_SCALE = 1.5;
+export const RIDGE_OX = 0;
+export const RIDGE_OZ = 50;
+
+export function ridgeX(x: number) {
+  return RIDGE_OX + (x - RIDGE_OX) * RIDGE_SCALE;
+}
+
+export function ridgeZ(z: number) {
+  return RIDGE_OZ + (z - RIDGE_OZ) * RIDGE_SCALE;
+}
+
+/** Map-range checks that should stay the same relative size on the spaced Ridge layout. */
+export function ridgeRange(x: number, meters: number) {
+  return areaOf(x) === "ridge" ? meters * RIDGE_SCALE : meters;
+}
+
+/** Convert a world distance into the compact Ridge layout's meters for job scoring. */
+export function layoutDist(x: number, meters: number) {
+  return areaOf(x) === "ridge" ? meters / RIDGE_SCALE : meters;
+}
+
+export const BOUNDS = { minX: ridgeX(-96), maxX: ridgeX(96), minZ: ridgeZ(-72), maxZ: ridgeZ(68) };
+export const GATE = { x: ridgeX(-8), z: ridgeZ(20) };
+export const PIT = { x: ridgeX(-6), z: ridgeZ(-22), rx: 46 * RIDGE_SCALE, rz: 32 * RIDGE_SCALE };
 
 /** Play area for whichever side of the world (ridge or valley) a point is in. */
 export function boundsFor(x: number) {
@@ -18,7 +42,7 @@ export function boundsFor(x: number) {
 }
 
 export function inPit(x: number, z: number) {
-  return x > -52 && x < 40 && z > -52 && z < 5;
+  return x > ridgeX(-52) && x < ridgeX(40) && z > ridgeZ(-52) && z < ridgeZ(5);
 }
 
 export type BlockKind = "wall" | "building" | "rock" | "water" | "cliff";
@@ -34,16 +58,16 @@ export type Block = {
 };
 
 export const BLOCKS: Block[] = [
-  { id: "wall-n", x: -6, z: -56, sx: 96, sy: 10, sz: 8, kind: "wall" },
-  { id: "wall-w", x: -56, z: -24, sx: 8, sy: 9, sz: 58, kind: "wall" },
-  { id: "wall-e", x: 44, z: -24, sx: 8, sy: 9, sz: 58, kind: "wall" },
-  { id: "wall-sw", x: -40, z: 8, sx: 30, sy: 7, sz: 7, kind: "wall" },
-  { id: "wall-se", x: 26, z: 8, sx: 32, sy: 7, sz: 7, kind: "wall" },
-  { id: "office", x: 22, z: 54, sx: 14, sy: 4.2, sz: 7, kind: "building" },
-  { id: "garage", x: -22, z: 54, sx: 18, sy: 5, sz: 8, kind: "building" },
-  { id: "rock-1", x: 28, z: -16, sx: 5, sy: 2.8, sz: 4, kind: "rock" },
-  { id: "rock-2", x: -42, z: -8, sx: 5, sy: 2.4, sz: 4, kind: "rock" },
-  { id: "rock-3", x: -28, z: -44, sx: 4, sy: 2.2, sz: 4, kind: "rock" },
+  { id: "wall-n", x: ridgeX(-6), z: ridgeZ(-56), sx: 96 * RIDGE_SCALE, sy: 10, sz: 8 * RIDGE_SCALE, kind: "wall" },
+  { id: "wall-w", x: ridgeX(-56), z: ridgeZ(-24), sx: 8 * RIDGE_SCALE, sy: 9, sz: 58 * RIDGE_SCALE, kind: "wall" },
+  { id: "wall-e", x: ridgeX(44), z: ridgeZ(-24), sx: 8 * RIDGE_SCALE, sy: 9, sz: 58 * RIDGE_SCALE, kind: "wall" },
+  { id: "wall-sw", x: ridgeX(-40), z: ridgeZ(8), sx: 30 * RIDGE_SCALE, sy: 7, sz: 7 * RIDGE_SCALE, kind: "wall" },
+  { id: "wall-se", x: ridgeX(26), z: ridgeZ(8), sx: 32 * RIDGE_SCALE, sy: 7, sz: 7 * RIDGE_SCALE, kind: "wall" },
+  { id: "office", x: ridgeX(22), z: ridgeZ(54), sx: 14, sy: 4.2, sz: 7, kind: "building" },
+  { id: "garage", x: ridgeX(-22), z: ridgeZ(54), sx: 18, sy: 5, sz: 8, kind: "building" },
+  { id: "rock-1", x: ridgeX(28), z: ridgeZ(-16), sx: 5, sy: 2.8, sz: 4, kind: "rock" },
+  { id: "rock-2", x: ridgeX(-42), z: ridgeZ(-8), sx: 5, sy: 2.4, sz: 4, kind: "rock" },
+  { id: "rock-3", x: ridgeX(-28), z: ridgeZ(-44), sx: 4, sy: 2.2, sz: 4, kind: "rock" },
   // ---- River Valley (x around X0) ----
   // The river: water you can't drive into, split by the bridge.
   { id: "river-s", x: RIVER.x, z: (RIVER.minZ + BRIDGE.z - BRIDGE.halfWidth) / 2, sx: RIVER.halfWidth * 2, sy: 0.4, sz: BRIDGE.z - BRIDGE.halfWidth - RIVER.minZ, kind: "water" },
@@ -61,9 +85,9 @@ export const BLOCKS: Block[] = [
 ];
 
 export const PADS = [
-  { id: "crusher", name: "Crusher", x: 32, z: 30, r: 15, kind: "crusher" as const },
-  { id: "reclaim", name: "Reclaim", x: 44, z: 46, r: 8, kind: "reclaim" as const },
-  { id: "sluice", name: "Sluice", x: -72, z: 50, r: 10, kind: "sluice" as const },
+  { id: "crusher", name: "Crusher", x: ridgeX(32), z: ridgeZ(30), r: 15, kind: "crusher" as const },
+  { id: "reclaim", name: "Reclaim", x: ridgeX(44), z: ridgeZ(46), r: 8, kind: "reclaim" as const },
+  { id: "sluice", name: "Sluice", x: ridgeX(-72), z: ridgeZ(50), r: 10, kind: "sluice" as const },
   { id: "loadout", name: "Rail loadout", x: X0 + 74, z: 30, r: 9, kind: "loadout" as const },
   { id: WEST_BARGE.id, name: WEST_BARGE.name, x: WEST_BARGE.x, z: WEST_BARGE.z, r: WEST_BARGE.r, kind: "barge" as const },
   { id: "mill", name: "Summit mill", x: MILL.x, z: MILL.z, r: MILL.r, kind: "mill" as const },
@@ -73,13 +97,13 @@ export const PADS = [
 export { RIVER_SPAWNS };
 
 export const SPAWNS = [
-  { x: 0, z: 44 },
-  { x: -8, z: 40 },
-  { x: 12, z: 42 },
-  { x: 6, z: 50 },
-  { x: -6, z: 50 },
-  { x: 18, z: 40 },
-  { x: -32, z: 42 },
+  { x: ridgeX(0), z: ridgeZ(44) },
+  { x: ridgeX(-8), z: ridgeZ(40) },
+  { x: ridgeX(12), z: ridgeZ(42) },
+  { x: ridgeX(6), z: ridgeZ(50) },
+  { x: ridgeX(-6), z: ridgeZ(50) },
+  { x: ridgeX(18), z: ridgeZ(40) },
+  { x: ridgeX(-32), z: ridgeZ(42) },
 ];
 
 export const ORES: Record<
@@ -101,8 +125,8 @@ export const BASE_DEPOSITS = [
     ore: "iron" as const,
     tons: 40,
     max: 40,
-    x: -18,
-    z: 20,
+    x: ridgeX(-18),
+    z: ridgeZ(20),
     regen: 1.15,
     claim: 1,
     radius: 6.5,
@@ -123,8 +147,8 @@ export const BASE_DEPOSITS = [
     ore: "dirt" as const,
     tons: 520,
     max: 520,
-    x: 16,
-    z: 36,
+    x: ridgeX(16),
+    z: ridgeZ(36),
     regen: 2.2,
     claim: 1,
     radius: 8,
@@ -145,8 +169,8 @@ export const BASE_DEPOSITS = [
     ore: "iron" as const,
     tons: 480,
     max: 480,
-    x: 11,
-    z: -13,
+    x: ridgeX(11),
+    z: ridgeZ(-13),
     regen: 1.35,
     claim: 1,
     radius: 8.5,
@@ -167,8 +191,8 @@ export const BASE_DEPOSITS = [
     ore: "copper" as const,
     tons: 280,
     max: 280,
-    x: -34,
-    z: -24,
+    x: ridgeX(-34),
+    z: ridgeZ(-24),
     regen: 0.55,
     claim: 2,
     radius: 8,
@@ -189,8 +213,8 @@ export const BASE_DEPOSITS = [
     ore: "gold" as const,
     tons: 170,
     max: 170,
-    x: -80,
-    z: 16,
+    x: ridgeX(-80),
+    z: ridgeZ(16),
     regen: 0.34,
     claim: 3,
     radius: 7.5,
@@ -211,8 +235,8 @@ export const BASE_DEPOSITS = [
     ore: "iron" as const,
     tons: 980,
     max: 980,
-    x: -8,
-    z: -40,
+    x: ridgeX(-8),
+    z: ridgeZ(-40),
     regen: 2.5,
     claim: 4,
     radius: 9,
@@ -233,8 +257,8 @@ export const BASE_DEPOSITS = [
     ore: "copper" as const,
     tons: 420,
     max: 420,
-    x: 18,
-    z: -36,
+    x: ridgeX(18),
+    z: ridgeZ(-36),
     regen: 0.9,
     claim: 4,
     radius: 8,

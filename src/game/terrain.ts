@@ -8,6 +8,7 @@
  * - Rolling ground elsewhere in the mountain; the valley stays flat (river plain).
  */
 import { GAP_HALF, MOUNTAIN_SPLIT, SWITCHBACKS } from "@/game/mountain";
+import { ridgeX, ridgeZ } from "@/game/catalog";
 
 export const PIT_DEPTH = 3.5;
 export const BENCH_RISE = 5;
@@ -18,10 +19,10 @@ const smooth = (a: number, b: number, x: number) => {
 };
 
 function pitHeight(x: number, z: number) {
-  // Pit floor box (inside the walls), eased at the edges; the gate ramp climbs z 2 → 20.
+  // Pit floor box (inside the walls), eased at the edges; the gate ramp climbs with the Ridge layout.
   // Edges ease inside the pit walls, so the drivable floor stays level.
-  const inX = smooth(-60, -52, x) * (1 - smooth(40, 48, x));
-  const inZ = (1 - smooth(-6, 20, z)) * smooth(-60, -52, z);
+  const inX = smooth(ridgeX(-60), ridgeX(-52), x) * (1 - smooth(ridgeX(40), ridgeX(48), x));
+  const inZ = (1 - smooth(ridgeZ(-6), ridgeZ(20), z)) * smooth(ridgeZ(-60), ridgeZ(-52), z);
   return -PIT_DEPTH * inX * inZ;
 }
 
