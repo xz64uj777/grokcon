@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { ridgeZ } from "@/game/catalog";
 import { blockRoadGate, deckFit, deckSpots, hillBlocksRoad, inDropYard, passPeaks, onHaulRoad, onMountainRoad, areaIn, spotsUsed, stepHitch, MOUNTAIN_GATE_X, MOUNTAIN_LINK, MOUNTAIN_ROAD } from "./lowboy.ts";
 import { RIVER, X0 } from "./river.ts";
 import { X1 } from "./mountain.ts";
@@ -59,10 +60,10 @@ describe("north road", () => {
   });
 
   it("stops every machine but the lowboy at the gate", () => {
-    assert.equal(blockRoadGate("pickup", 0, 70), true);
+    assert.equal(blockRoadGate("pickup", 0, ridgeZ(70)), true);
     assert.equal(blockRoadGate("truck", 400, 96), true);
     assert.equal(blockRoadGate("lowboy", 400, 96), false);
-    assert.equal(blockRoadGate("pickup", 0, 50), false);
+    assert.equal(blockRoadGate("pickup", 0, ridgeZ(50)), false);
     assert.equal(blockRoadGate("skid", 1600, 96), false);
     assert.equal(blockRoadGate("pickup", X0 + 90, 96), true);
     assert.equal(blockRoadGate("lowboy", 1600, 96), false);

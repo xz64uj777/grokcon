@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { ridgeX, ridgeZ } from "@/game/catalog";
 import * as O from "@/game/ops";
 import { freshGame, step, opsAction } from "@/game/sim";
 import { bookWorth, exportSave, readSaveText } from "@/game/save";
@@ -236,10 +237,10 @@ test("graded haul ramp cuts fuel use on a loaded machine", () => {
 });
 
 test("roadAt names the ridge pit, north road, and mountain road", () => {
-  assert.equal(O.roadAt(0, 34), "ridge");
+  assert.equal(O.roadAt(ridgeX(0), ridgeZ(34)), "ridge");
   assert.equal(O.roadAt(0, 96), "north");
   assert.equal(O.roadAt(1100, 96), "mountain");
-  assert.equal(O.roadAt(0, 0), null);
+  assert.equal(O.roadAt(ridgeX(0), ridgeZ(0)), null);
 });
 
 test("grading a haul road is saved, speeds a truck, and burns less fuel", () => {
