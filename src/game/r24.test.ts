@@ -50,6 +50,7 @@ test("a dump truck waiting on a south pit face does not park in the fence strip"
   const face = s.deposits.find((d) => d.id === "deep-iron")!;
   face.tons = 80;
   const loader = hireAt(s, "loader", face.x, Math.max(face.z, -46));
+  loader.workFace = face.id;
   const truck = hireAt(s, "truck", face.x + 10, face.z + 8);
   s.active = 0;
   let fenced = false;
