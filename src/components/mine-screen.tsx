@@ -24,6 +24,11 @@ function CrewActivity({ crew }: { crew: ViewModel["crew"][number] }) {
 }
 
 export function MineScreen() {
+  const [buildNumber] = useState(() =>
+    typeof document === "undefined"
+      ? undefined
+      : document.querySelector<HTMLMetaElement>('meta[name="ridge-ore-build"]')?.content,
+  );
   const worldRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<GameApi | null>(null);
   const bridges = useRef({ toggle: () => {}, close: () => {} });
@@ -586,6 +591,7 @@ export function MineScreen() {
               <div className="flex items-center justify-between border-b border-border px-4 py-3">
                 <div>
                   <p className="font-display text-2xl uppercase leading-none tracking-wide text-fg">{hud.officeTitle}</p>
+                  {buildNumber && <p className="mt-1 text-xs text-muted">Build {buildNumber}</p>}
                   <p className="mt-1 text-sm text-cash">{hud.cashLabel}</p>
                 </div>
                 <button

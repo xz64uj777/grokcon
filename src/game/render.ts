@@ -886,15 +886,17 @@ export function createWorld(host: HTMLElement): World {
     ring.position.set(pad.x, 0.08, pad.z);
     into.add(ring);
     const pole = new THREE.Mesh(track(new THREE.CylinderGeometry(0.08, 0.08, 4.5, 6)), steel);
-    pole.position.set(pad.x, 2.3, pad.z);
+    // Keep the sluice beacon clear of the trough and its dump approach.
+    const beaconX = pad.kind === "sluice" ? pad.x + pad.r * 0.72 : pad.x;
+    pole.position.set(beaconX, 2.3, pad.z);
     into.add(pole);
     const lamp = new THREE.Mesh(track(new THREE.SphereGeometry(0.28, 10, 8)), pad.kind === "reclaim" ? brassMat : beaconMat);
-    lamp.position.set(pad.x, 4.6, pad.z);
+    lamp.position.set(beaconX, 4.6, pad.z);
     into.add(lamp);
     const sign = new THREE.Sprite(
       track(new THREE.SpriteMaterial({ map: track(textTexture(pad.name.toUpperCase(), "#f4efe6")), transparent: true, depthWrite: false, fog: false })),
     );
-    sign.position.set(pad.x, 6.2, pad.z);
+    sign.position.set(beaconX, 6.2, pad.z);
     sign.scale.set(7.5, 3.2, 1);
     into.add(sign);
   }
@@ -1735,6 +1737,16 @@ function buildSluice(
   const water = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 0.12, 7.2)), std(0x3f7c84, { transparent: true, opacity: 0.75, roughness: 0.2, metalness: 0.1 }));
   water.position.set(0, 1.28, 1);
   root.add(water);
+  for (const railX of [-0.69, 0.69]) {
+    box(root, 0.16, 0.38, 8, railX, 1.42, 1, steel);
+    for (const legZ of [-2, 1, 4]) {
+      box(root, 0.18, 1.05, 0.18, railX, 0.53, legZ, steel);
+    }
+  }
+  const riffle = std(0x9b7950, { roughness: 0.75 });
+  for (let z = -2; z <= 4; z += 0.6) {
+    box(root, 1.15, 0.08, 0.12, 0, 1.37, z, riffle);
+  }
   parent.add(root);
 }
 
