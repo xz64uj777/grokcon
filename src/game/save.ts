@@ -185,8 +185,11 @@ function sanitize(raw: unknown): GameState | null {
       const s = saved.get(d.id);
       if (!s) continue;
       d.tons = num(s.tons, d.tons, 0, Math.max(d.max * 3, 2000));
+      // Move the original starter stock out of the south entrance without
+      // resetting its material or changing separately saved pile positions.
+      const oldStarterPosition = d.id === "starter" && s.x === -2 && s.z === 22;
       // Faces never move between areas.
-      if (areaOf(typeof s.x === "number" ? s.x : d.x) === areaOf(d.x)) {
+      if (!oldStarterPosition && areaOf(typeof s.x === "number" ? s.x : d.x) === areaOf(d.x)) {
         d.x = posX(s.x, d.x);
         d.z = posZ(s.z, s.x, d.z);
       }
