@@ -1,6 +1,6 @@
 /** Load-bay partners, truck lines, and pouring a bucket into a bed. */
 
-import { DEFS, ORES } from "@/game/catalog";
+import { DEFS, ORES, ridgeRange } from "@/game/catalog";
 import { BRIDGE, areaOf, bridgeAllows, bridgeMaxLoad, crossingWorth, onBridge, otherBank, RIVER } from "@/game/river";
 import { isPlanDigger } from "@/game/crew-plan";
 import { mixPurity } from "@/game/mining";
@@ -103,7 +103,7 @@ export const stockLatch = new WeakMap<VehicleState, { x: number; z: number }>();
 
 export function stockSpot(v: VehicleState, source: { x: number; z: number }) {
   const prev = stockLatch.get(v);
-  if (prev && distTo(prev.x, prev.z, source.x, source.z) < 26) return prev;
+  if (prev && distTo(prev.x, prev.z, source.x, source.z) < ridgeRange(source.x, 26)) return prev;
   const ang = (slotOf(v) / 8) * Math.PI * 2;
   const spot = { x: source.x + Math.cos(ang) * 12, z: source.z + Math.sin(ang) * 12 };
   stockLatch.set(v, spot);

@@ -2,7 +2,7 @@
 
 import * as Ops from "@/game/ops";
 import { pileFootprint } from "@/game/piles";
-import { DEFS, ORES } from "@/game/catalog";
+import { DEFS, ORES, RIDGE_SCALE, layoutDist, ridgeX, ridgeZ } from "@/game/catalog";
 import { BRIDGE, X0, areaOf, bridgeAllows, crossingWorth, otherBank, RIVER } from "@/game/river";
 import { bucketPoint } from "@/game/controls";
 import { isPlantKind, PILE_JOB_TONS, CRUMB_TONS } from "@/game/crew-plan";
@@ -240,7 +240,7 @@ export function plannedPad(state: GameState, index: number) {
 
 function veinScore(state: GameState, v: VehicleState, d: Deposit) {
   const unit = prefersSluice(state, d.ore) ? ORES[d.ore].sluice : ORES[d.ore].crusher;
-  const d0 = distTo(v.x, v.z, d.x, d.z);
+  const d0 = layoutDist(d.x, distTo(v.x, v.z, d.x, d.z));
   const busy = crewNear(state, v, d.x, d.z, 16);
   return (unit * Math.min(d.tons, 50)) / (d0 + 10) + (d0 < 40 ? 1000 : 0) + (d.ore === "dirt" ? 0 : 2000) + washScore(state, d.ore) - busy * 2400;
 }
@@ -346,7 +346,7 @@ export function pileApproach(state: GameState, v: VehicleState, pile: Deposit) {
     const z = pile.z + Math.sin(ang) * (foot.rz + standOff);
     if (pointBlocked(x, z, 1.8)) continue;
     if (areaOf(pile.x) === "river" && otherBank(x, pile.x)) continue;
-    if (areaOf(pile.x) === "ridge" && (x < -82 || (x < -52 && z < 14))) continue;
+    if (areaOf(pile.x) === "ridge" && (x < ridgeX(-82) || (x < ridgeX(-52) && z < ridgeZ(14)))) continue;
     const pocketX = x + Math.cos(ang) * 12;
     const pocketZ = z + Math.sin(ang) * 12;
     let score = spotOpen(pocketX, pocketZ, x, z, pile.x, pile.z, 24) ? 100 : -20;
@@ -421,7 +421,7 @@ export function bestPile(state: GameState, v: VehicleState) {
     if (!sameArea(d, v) || offHeavyBank(state, v, d.x) || cannotCrossTo(state, v, d.x)) continue;
     if (v.defId === "skid" && planned?.sourceId !== d.id && loaderInArea(state, v) && d.tons < 8) continue;
     const unit = prefersSluice(state, d.ore) || dirtToSluice(state, d.ore, d.x) ? ORES[d.ore].sluice : ORES[d.ore].crusher;
-    const d0 = distTo(v.x, v.z, d.x, d.z);
+    const d0 = layoutDist(d.x, distTo(v.x, v.z, d.x, d.z));
     const s = (unit * Math.min(d.tons, 30)) / (d0 + 8) + (d0 < 36 ? 1000 : 0) + washScore(state, d.ore) - crewNear(state, v, d.x, d.z, 14) * 2200;
     if (d.id === pileJob.get(v)) {
       prev = d;
@@ -470,14 +470,14 @@ export function commitVein(state: GameState, v: VehicleState, next: Deposit | nu
 export function driveFace(vein: Deposit) {
   const cut = faceOf(vein);
   let x = cut.x;
-  const z = areaOf(vein.x) === "ridge" ? Math.max(cut.z, -46) : cut.z;
+  const z = areaOf(vein.x) === "ridge" ? Math.max(cut.z, ridgeZ(-46)) : cut.z;
   if (areaOf(vein.x) === "ridge") {
     // Gold Creek sits beyond the west wall. Keeping its approach inside the
     // pit sends crews straight into that wall and bypasses routeTo's west road.
     if (vein.id === "gold") {
-      x = Math.max(-74, x);
+      x = Math.max(ridgeX(-74), x);
       // z is already clamped in faceOf; keep the stand off the west pocket.
-    } else x = Math.max(-48, Math.min(36, x));
+    } else x = Math.max(ridgeX(-48), Math.min(ridgeX(36), x));
   } else if (vein.id === "quarry") {
     x = Math.max(x, X0 - 76);
   } else if (vein.id === "east-rim") {
@@ -548,3 +548,8 @@ export function faceNearPlayer(state: GameState, v: VehicleState, extra = 4) {
 }
 
 export const SHORT_CARRY_RANGE = 60;
+
+/** Short-carry range grows with the Ridge layout so a nearby pad still counts as nearby. */
+export function shortCarryRange(x: number) {
+  return areaOf(x) === "ridge" ? SHORT_CARRY_RANGE * RIDGE_SCALE : SHORT_CARRY_RANGE;
+}

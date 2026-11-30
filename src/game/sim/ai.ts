@@ -1,7 +1,7 @@
 /** Hired-machine controls and the dig / dump action. */
 
 import * as Ops from "@/game/ops";
-import { DEFS, CREW_KEEP, ORES, formatMoney } from "@/game/catalog";
+import { DEFS, CREW_KEEP, ORES, formatMoney, layoutDist } from "@/game/catalog";
 import { bucketPoint, machineKind } from "@/game/controls";
 import { recordSale } from "@/game/market";
 import { cutFace, digRate, purityFactor } from "@/game/mining";
@@ -11,7 +11,7 @@ import { ZERO } from "./types.ts";
 import { fillContract, unitPrice } from "./economy.ts";
 import { clamp, closestFace, distTo, faceOf, handsOn, haulTarget, hypot, livePads, log, nearestPad, ownsClaim, prettySign, sameArea, vehicleStats } from "./world.ts";
 import { addFeedPile, addPile, dumpsToFeed, feedId, feedJob, markFeedPaid, sideFeedId } from "./feed.ts";
-import { SHORT_CARRY_RANGE, acceptsJob, approachLatch, assignedClaim, bestPad, bestPile, bestVein, canReach, cannotCrossTo, commitVein, crewDigPosition, crewNear, dirtToSluice, driveFace, faceOutput, facePin, loaderFillVein, loaderMayCut, pileApproach, pileInReach, prefersSluice, prefersWash, takeBite, washScore, workHere } from "./jobs.ts";
+import { shortCarryRange, acceptsJob, approachLatch, assignedClaim, bestPad, bestPile, bestVein, canReach, cannotCrossTo, commitVein, crewDigPosition, crewNear, dirtToSluice, driveFace, faceOutput, facePin, loaderFillVein, loaderMayCut, pileApproach, pileInReach, prefersSluice, prefersWash, takeBite, washScore, workHere } from "./jobs.ts";
 import { TRUCK_IDLE_SECONDS, cargoInto, diggerAboutToFill, diggerForTruck, dropInFront, emptyCargo, fillsHaulers, hasPile, holdForReadyHauler, holdForTruck, idleFor, lineFor, lineTicket, nextLineTicket, loadTruck, loaderInArea, loaderToOrphanHeavy, nearestHauler, offHeavyBank, stockLatch, stockSpot, truckLeaving, truckNear, truckPartner, wheelLoader } from "./haulers.ts";
 import { BAY_YIELD_BUSY_SECONDS, BAY_YIELD_SECONDS, bayCommit, bayReady, enterBay, jobStand, loaderStand, loadingZone, parkInPour, safeWaitSpot, stageGoldFaceTruck, spotForTruck, truckSpot } from "./bay.ts";
 import { dumpAnyway, plantQueue, plantTicket, washQueuePlace } from "./plants.ts";
@@ -171,7 +171,7 @@ export function aiControl(state: GameState, index: number): Control {
       // the plant in reach does a short self-haul.
       if (teamHasTruck(state, v)) return;
       const pad = bestPad(state, v.cargoOre, v.x, v.z, v);
-      if (pad && distTo(v.x, v.z, pad.x, pad.z) <= SHORT_CARRY_RANGE) {
+      if (pad && distTo(v.x, v.z, pad.x, pad.z) <= shortCarryRange(v.x)) {
         target = pad;
         arrive = Math.max(5, pad.r * 0.62);
         label = `Hauling to ${pad.name}`;
@@ -192,7 +192,7 @@ export function aiControl(state: GameState, index: number): Control {
   if (def.push > 0) {
     const scoreVein = (d: Deposit) => {
       const unit = prefersSluice(state, d.ore) ? ORES[d.ore].sluice : ORES[d.ore].crusher;
-      const d0 = distTo(v.x, v.z, d.x, d.z);
+      const d0 = layoutDist(d.x, distTo(v.x, v.z, d.x, d.z));
       return (unit * Math.min(d.tons, 50)) / (d0 + 10) + (d0 < 40 ? 1000 : 0) + (d.ore === "dirt" ? 0 : 2000) + washScore(state, d.ore);
     };
     const teamFace = v.defId === "dozer" && v.crewId != null ? plannedDeposit(state, v) : undefined;

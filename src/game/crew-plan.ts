@@ -1,5 +1,6 @@
 import type { OreId, PadKind } from "@/game/types";
 import { RIVER } from "@/game/river";
+import { layoutDist } from "@/game/catalog";
 
 /** Loose piles at or above this are a loader/truck job, not a crumb. */
 export const PILE_JOB_TONS = 1.5;
@@ -211,7 +212,7 @@ export function planCrewJobs(
 
     const workJobs = areaJobs.filter((j) => j.kind !== "crumb" && jobStillValid(j.kind, j.tons));
     const jobScore = (d: PlanMachine, j: PlanJob) => {
-      const d0 = dist(d, j);
+      const d0 = layoutDist(j.x, dist(d, j));
       return j.score / (d0 + 10) + (j.kind === "vein" && d0 < 16 ? 5000 : d0 < 40 ? 200 : 0);
     };
 
@@ -369,7 +370,7 @@ export function planCrewJobs(
         if (usedDiggers.has(d.uid)) continue;
         for (const j of workJobs) {
           if (!fits(d, j)) continue;
-          const d0 = dist(d, j);
+          const d0 = layoutDist(j.x, dist(d, j));
           // Only a machine already on a face should stick there. A nearby
           // low-value pile must not beat a washable pile across the yard.
           const s = j.score / (d0 + 10) + (j.kind === "vein" && d0 < 16 ? 5000 : d0 < 40 ? 200 : 0);
