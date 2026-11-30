@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { ridgeX, ridgeZ } from "@/game/catalog";
 import { MOUNTAIN_CLAIM, MOUNTAIN_HAUL_FEE, X1, benchAt, coldFactor, switchbackBlocks, switchbackWaypoint, SWITCHBACKS } from "@/game/mountain";
 import { areaOf } from "@/game/river";
 import { boundsFor, CLAIMS, PADS } from "@/game/catalog";
@@ -266,15 +267,15 @@ test("Gold Creek jobs route around the west wall when assigned or sluice-preferr
     }
     assert.equal(buyVehicle(s, "loader"), "");
     const loader = s.vehicles.at(-1)!;
-    loader.x = -10;
-    loader.z = 38;
+    loader.x = ridgeX(-10);
+    loader.z = ridgeZ(38);
     loader.yaw = 0;
     if (assigned) loader.workClaim = 3;
     assert.equal(toggleCrew(s, s.vehicles.length - 1), "");
 
     for (let i = 0; i < 30 * 10; i++) step(s, { throttle: 0, steer: 0, action: false }, 1 / 30, false);
 
-    assert.ok(loader.x < -62, `${assigned ? "assigned" : "sluice-preferred"} crew stopped at x=${loader.x.toFixed(1)}: ${loader.status}`);
+    assert.ok(loader.x < ridgeX(-62), `${assigned ? "assigned" : "sluice-preferred"} crew stopped at x=${loader.x.toFixed(1)}: ${loader.status}`);
   }
 });
 

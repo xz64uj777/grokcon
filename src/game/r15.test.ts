@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { ridgeX, ridgeZ } from "@/game/catalog";
 import { freshGame, step, buyVehicle, buyClaim, toggleCrew, faceOf, buildHud } from "@/game/sim";
 import { X0 } from "@/game/river";
 import { crewBoard, crewBoardLine } from "@/game/crew-help";
@@ -26,11 +27,11 @@ test("the gold gravel face stays on the open creek side as it is mined", () => {
   const s = freshGame("GoldFace");
   const gold = s.deposits.find((d) => d.id === "gold")!;
   gold.tons = gold.max;
-  assert.ok(faceOf(gold).x > -80);
+  assert.ok(faceOf(gold).x > ridgeX(-80));
   gold.tons = 1;
   const dug = faceOf(gold);
-  assert.ok(dug.x >= -74, `dug gold face walked west to ${dug.x.toFixed(1)}`);
-  assert.ok(dug.z >= 16, `dug gold face walked south to ${dug.z.toFixed(1)}`);
+  assert.ok(dug.x >= ridgeX(-74), `dug gold face walked west to ${dug.x.toFixed(1)}`);
+  assert.ok(dug.z >= ridgeZ(16), `dug gold face walked south to ${dug.z.toFixed(1)}`);
 });
 
 test("a crew excavator at gold gravel stays out of the west corner", () => {
@@ -41,17 +42,17 @@ test("a crew excavator at gold gravel stays out of the west corner", () => {
   buyClaim(s, 3);
   const gold = s.deposits.find((d) => d.id === "gold")!;
   gold.tons = 20;
-  const ex = hireAt(s, "excavator", -74, 18);
-  hireAt(s, "loader", -70, 22);
-  hireAt(s, "truck", -64, 24);
+  const ex = hireAt(s, "excavator", ridgeX(-74), ridgeZ(18));
+  hireAt(s, "loader", ridgeX(-70), ridgeZ(22));
+  hireAt(s, "truck", ridgeX(-64), ridgeZ(24));
   s.active = 0;
   let west = false;
   let corner = false;
   for (let i = 0; i < 30 * 40; i++) {
     step(s, idle, 1 / 30, false);
-    if (ex.x < -80) west = true;
-    if (ex.x > -55 && ex.x < -25 && ex.z > 4.5 && ex.z < 12) corner = true;
-    if (ex.x < -52 && ex.z < 12) corner = true;
+    if (ex.x < ridgeX(-80)) west = true;
+    if (ex.x > ridgeX(-55) && ex.x < ridgeX(-25) && ex.z > ridgeZ(4.5) && ex.z < ridgeZ(12)) corner = true;
+    if (ex.x < ridgeX(-52) && ex.z < ridgeZ(12)) corner = true;
   }
   assert.equal(west, false, `excavator walked into the west pocket at ${ex.x.toFixed(1)},${ex.z.toFixed(1)}`);
   assert.equal(corner, false, `excavator entered the southwest wall corner at ${ex.x.toFixed(1)},${ex.z.toFixed(1)}`);

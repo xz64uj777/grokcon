@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { ridgeX, ridgeZ } from "@/game/catalog";
 import { freshGame, step, buyVehicle, buyClaim, toggleCrew, crewAssignment, crewDisplayStatus, buildHud } from "@/game/sim";
 import { crewBoard } from "@/game/crew-help";
 
@@ -87,8 +88,8 @@ test("a loader and truck stay on one dirt pile and haul it to the sluice", () =>
 
 test("a lone loader waits at a far pile instead of tipping, and self-hauls when the plant is close", () => {
   const far = setupRidge();
-  const farPile = loosePile(far, "iron", 24, 8, -36, 1);
-  const farLoader = hireAt(far, "loader", 8, -30);
+  const farPile = loosePile(far, "iron", 24, ridgeX(8), ridgeZ(-36), 1);
+  const farLoader = hireAt(far, "loader", ridgeX(8), ridgeZ(-30));
   far.active = 0;
   let tipped = false;
   let hauled = false;
@@ -103,8 +104,8 @@ test("a lone loader waits at a far pile instead of tipping, and self-hauls when 
   assert.match(crewDisplayStatus(far, farLoader), /waiting for truck|Waiting for a job|loading iron/i);
 
   const near = setupRidge();
-  const nearPile = loosePile(near, "dirt", 16, -70, 30, 3);
-  const nearLoader = hireAt(near, "loader", -68, 32);
+  const nearPile = loosePile(near, "dirt", 16, ridgeX(-70), ridgeZ(30), 3);
+  const nearLoader = hireAt(near, "loader", ridgeX(-68), ridgeZ(32));
   near.active = 0;
   let selfHaul = false;
   for (let i = 0; i < 30 * 60; i++) {

@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { ridgeX, ridgeZ } from "@/game/catalog";
 import { freshGame, step, addFeedPile, assignCrew, buyVehicle, buyClaim, toggleCrew, YARD_FEED_RATE, YARD_FEED_KEEP, FEED_RATES, plannedPad, basePrice, vehicleStats, nearPileLabel, buildHud, TRUCK_IDLE_SECONDS } from "@/game/sim";
 import { PADS } from "@/game/catalog";
 import { exportSave, readSaveText } from "@/game/save";
@@ -657,8 +658,8 @@ test("an empty truck waits back at its pile instead of following the loader", ()
   buyVehicle(s, "truck");
   const loader = s.vehicles.find((v) => v.defId === "loader")!;
   const truck = s.vehicles.find((v) => v.defId === "truck")!;
-  loader.x = 46;
-  loader.z = -30;
+  loader.x = ridgeX(46);
+  loader.z = ridgeZ(-30);
   loader.yaw = 0;
   truck.x = pile.x + 10;
   truck.z = pile.z;
@@ -683,11 +684,11 @@ test("a skid steer drops a pile for the loader instead of hauling one bucket", (
   buyVehicle(s, "skid");
   const loader = s.vehicles.find((v) => v.defId === "loader")!;
   const skid = s.vehicles.find((v) => v.defId === "skid")!;
-  loader.x = -16;
-  loader.z = 36;
+  loader.x = ridgeX(-16);
+  loader.z = ridgeZ(36);
   loader.yaw = 0;
-  skid.x = -2;
-  skid.z = 6;
+  skid.x = ridgeX(-2);
+  skid.z = ridgeZ(6);
   skid.yaw = 0;
   skid.cargo = 2.4;
   skid.cargoOre = "iron";
@@ -702,8 +703,8 @@ test("a skid steer drops a pile for the loader instead of hauling one bucket", (
     if (skid.cargo < 0.3) emptied = true;
   }
   assert.ok(emptied, `never dropped the bucket, ${skid.cargo.toFixed(2)} ${skid.status}`);
-  assert.ok(Math.hypot(skid.x - 32, skid.z - 30) > 12, `hauled to the crusher ${skid.status}`);
-  const dropped = s.deposits.some((d) => d.kind === "pile" && d.ore === "iron" && d.tons > 1 && Math.hypot(d.x + 2, d.z - 6) < 22);
+  assert.ok(Math.hypot(skid.x - ridgeX(32), skid.z - ridgeZ(30)) > 12, `hauled to the crusher ${skid.status}`);
+  const dropped = s.deposits.some((d) => d.kind === "pile" && d.ore === "iron" && d.tons > 1 && Math.hypot(d.x - ridgeX(-2), d.z - ridgeZ(6)) < 22 * 1.5);
   assert.ok(dropped, `${skid.status} at ${skid.x.toFixed(0)},${skid.z.toFixed(0)}`);
 });
 
@@ -714,8 +715,8 @@ test("a skid steer reaches gold creek without driving into the southwest wall", 
   buyClaim(s, 3);
   buyVehicle(s, "skid");
   const skid = s.vehicles.find((v) => v.defId === "skid")!;
-  skid.x = -16;
-  skid.z = 8;
+  skid.x = ridgeX(-16);
+  skid.z = ridgeZ(8);
   skid.yaw = Math.PI;
   skid.hired = true;
   skid.operator = true;
@@ -725,8 +726,8 @@ test("a skid steer reaches gold creek without driving into the southwest wall", 
   let reached = false;
   for (let i = 0; i < 30 * 20; i++) {
     step(s, idle, 1 / 30, false);
-    if (skid.x > -55 && skid.x < -25 && skid.z > 4.5 && skid.z < 12) hitWall = true;
-    if (skid.x < -60 && skid.z > 14) reached = true;
+    if (skid.x > ridgeX(-55) && skid.x < ridgeX(-25) && skid.z > ridgeZ(4.5) && skid.z < ridgeZ(12)) hitWall = true;
+    if (skid.x < ridgeX(-60) && skid.z > ridgeZ(14)) reached = true;
   }
   assert.equal(hitWall, false);
   assert.ok(reached, `didn't reach the creek, ${skid.x.toFixed(0)},${skid.z.toFixed(0)} ${skid.status}`);
