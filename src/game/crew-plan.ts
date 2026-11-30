@@ -12,7 +12,7 @@ export const VEIN_JOB_TONS = 0.5;
 /** Max dump trucks (or heavies) on one digger. */
 export const MAX_TEAM_TRUCKS = 3;
 
-export type PlanRole = "digger" | "truck" | "skid";
+export type PlanRole = "digger" | "truck" | "skid" | "dozer";
 export type JobKind = "pile" | "vein" | "crumb";
 
 export type PlanMachine = {
@@ -98,6 +98,7 @@ function allowedJob(m: PlanMachine, j: PlanJob) {
 }
 
 export function teamLabel(team: number, role: PlanRole, job: PlanJob | null) {
+  if (role === "dozer") return job ? `Team ${team}: pushing at ${job.claimName}` : `Team ${team}: waiting for a face`;
   if (!job) {
     if (role === "truck") return "Waiting for a loader";
     if (role === "skid") return "Looking for crumbs";
@@ -222,6 +223,7 @@ export function planCrewJobs(
       const ds = members.filter((m) => isPlanDigger(m.defId));
       const ts = members.filter((m) => isPlanTruck(m.defId));
       const ss = members.filter((m) => m.defId === "skid");
+      const dozers = members.filter((m) => m.defId === "dozer");
       let job: PlanJob | null = null;
       if (crew.sourceId) {
         const wanted = jobById.get(crew.sourceId);
@@ -230,13 +232,13 @@ export function planCrewJobs(
         }
       }
       if (!job) {
-        const workers = ds.length ? ds : ss;
+        const workers = ds.length ? ds : ss.length ? ss : dozers;
         let best: PlanJob | null = null;
         let bestS = -Infinity;
         for (const d of workers) {
           for (const j of workJobs) {
             if (takenJobs.has(j.id) || !allowedJob(d, j)) continue;
-            if (d.defId === "excavator" && j.kind !== "vein") continue;
+            if ((d.defId === "excavator" || d.defId === "dozer") && j.kind !== "vein") continue;
             if (isPlanDigger(d.defId) && d.defId !== "excavator") {
               const pilesOpen = workJobs.some((p) => p.kind === "pile" && !takenJobs.has(p.id));
               if (pilesOpen ? j.kind !== "pile" : j.kind !== "vein") continue;
@@ -284,6 +286,13 @@ export function planCrewJobs(
         result.set(t.uid, assignment(crew.id, "truck", job, orderedPartners, t.uid));
       }
       for (const s of ss) result.set(s.uid, assignment(crew.id, "skid", job, partners, s.uid));
+      for (const dozer of dozers) {
+        const face = job?.kind === "vein" && allowedJob(dozer, job) ? job :
+          job && workJobs.filter((candidate) => candidate.kind === "vein" &&
+            candidate.claim === job.claim && candidate.ore === job.ore && allowedJob(dozer, candidate))
+            .sort((a, b) => dist(job, a) - dist(job, b))[0];
+        result.set(dozer.uid, assignment(crew.id, "dozer", face ?? null, partners, dozer.uid));
+      }
       // Claim trucks scoop loose stock themselves; never reserve a loader bay.
       for (const pickup of members.filter((m) => m.defId === "pickup")) {
         const pile = job && job.kind !== "vein" && allowedJob(pickup, job) ? job :

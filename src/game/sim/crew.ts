@@ -58,7 +58,7 @@ const crewPlans = new WeakMap<GameState, { at: number; jobs: Map<string, CrewAss
 
 function crewKey(state: GameState) {
   const roster = state.vehicles
-    .filter((v) => v.hired && v.operator && (isPlanDigger(v.defId) || isPlanTruck(v.defId) || v.defId === "skid" || (v.defId === "pickup" && v.crewId != null)))
+    .filter((v) => v.hired && v.operator && (isPlanDigger(v.defId) || isPlanTruck(v.defId) || v.defId === "skid" || ((v.defId === "pickup" || v.defId === "dozer") && v.crewId != null)))
     .map((v) => `${v.uid}:${v.crewId ?? "auto"}:${v.workFace ?? ""}:${v.workClaim ?? ""}`)
     .sort()
     .join(",");
@@ -170,7 +170,7 @@ function manualsFromState(state: GameState): ManualCrew[] {
 export function assignCrew(state: GameState, index: number, crew: string) {
   const v = state.vehicles[index];
   if (!v) return "No machine.";
-  if (!isPlanDigger(v.defId) && !isPlanTruck(v.defId) && v.defId !== "skid" && v.defId !== "pickup") {
+  if (!isPlanDigger(v.defId) && !isPlanTruck(v.defId) && v.defId !== "skid" && v.defId !== "pickup" && v.defId !== "dozer") {
     return "That machine does not join a haul crew.";
   }
   if (crew === "auto" || crew == null || crew === "") {
@@ -283,7 +283,7 @@ function teamMemberLine(state: GameState, id: number) {
 
 
 export function crewSelectOptions(state: GameState, v: VehicleState) {
-  if (!isPlanDigger(v.defId) && !isPlanTruck(v.defId) && v.defId !== "skid" && v.defId !== "pickup") return [];
+  if (!isPlanDigger(v.defId) && !isPlanTruck(v.defId) && v.defId !== "skid" && v.defId !== "pickup" && v.defId !== "dozer") return [];
   pruneCrews(state);
   const options = [{ value: "auto", label: "Auto" }, ...state.crews.map((c) => ({ value: String(c.id), label: `Team ${c.id}` }))];
   options.push({ value: "new", label: "New team" });
@@ -395,7 +395,7 @@ export function buildHudTeams(state: GameState): import("@/game/types").HudModel
 
 function collectCrewMachines(state: GameState) {
   return state.vehicles
-    .filter((v) => v.hired && v.operator && !aboard(v) && !v.feederPad && (isPlanDigger(v.defId) || isPlanTruck(v.defId) || v.defId === "skid" || (v.defId === "pickup" && v.crewId != null)))
+    .filter((v) => v.hired && v.operator && !aboard(v) && !v.feederPad && (isPlanDigger(v.defId) || isPlanTruck(v.defId) || v.defId === "skid" || ((v.defId === "pickup" || v.defId === "dozer") && v.crewId != null)))
     .map((v) => ({
       uid: v.uid,
       defId: v.defId,
@@ -503,8 +503,10 @@ export function crewDisplayStatus(state: GameState, v: VehicleState) {
   if (SAFETY_STATUS.test(status)) return status;
   const job = peekCrewJob(state, v);
   if (!job) return status;
-  if (/^(Hauling|Dumping|Wash line)/.test(status) && job.team && job.destName) {
-    const ore = job.ore ? ORES[job.ore].name.toLowerCase() : "material";
+  if (/^(Hauling|Dumping|Wash line)/.test(status) && job.team && job.destName &&
+      (!v.cargoOre || v.cargoOre === job.ore)) {
+    const cargoOre = v.cargoOre ?? job.ore;
+    const ore = cargoOre ? ORES[cargoOre].name.toLowerCase() : "material";
     return `Team ${job.team}: hauling ${ore} to ${job.destName}`;
   }
   if (/Waiting for (a ready dump truck|the heavy haul|truck)/.test(status) && job.team) {
@@ -513,6 +515,9 @@ export function crewDisplayStatus(state: GameState, v: VehicleState) {
   if (job.jobKind === "vein" && state.crews.some((crew) => crew.id === job.team && crew.sourceId === job.sourceId)) {
     const source = state.deposits.find((d) => d.id === job.sourceId);
     if (source && source.tons < 0.5) return `Team ${job.team}: waiting at ${job.claimName} · face depleted`;
+  }
+  if (v.defId === "skid" && /^(Heading to|Working|Scooping|Hauling|Dumping)/.test(status)) {
+    return job.team ? `Team ${job.team}: ${status}` : status;
   }
   if (job.sourceId && job.label) return job.label;
   if (!job.sourceId && job.label && /^(Looking for work|Needs a payloader|Waiting for|Face is dug|No material|No face)/.test(status)) {

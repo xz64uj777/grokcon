@@ -305,6 +305,7 @@ export function buildHud(state: GameState, hadSave: boolean, excDrive = false): 
     ];
     const sources = sourceOptions(state, area, veh.defId);
     return {
+      uid: veh.uid,
       index,
       name: vehicleName(state, veh),
       area,

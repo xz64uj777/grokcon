@@ -5,6 +5,24 @@ import { usDist } from "@/game/catalog";
 import { BLAST_RADIUS } from "@/game/mining";
 import { crewBoard, crewExplanation } from "@/game/crew-help";
 
+function CrewActivity({ crew }: { crew: ViewModel["crew"][number] }) {
+  const latest = useRef(crew);
+  const [c, setActivity] = useState(crew);
+  useEffect(() => { latest.current = crew; }, [crew]);
+  useEffect(() => {
+    const timer = window.setInterval(() => setActivity(latest.current), 1500);
+    return () => window.clearInterval(timer);
+  }, []);
+  const explanation = crewExplanation(c);
+  return (
+    <div className="mt-1 h-20 overflow-y-auto overscroll-contain text-sm leading-relaxed">
+      {c.where && <p className="text-muted">{c.where}</p>}
+      <p className="text-fg [overflow-wrap:anywhere]">{c.status}</p>
+      {explanation && <p className="mt-1 text-cash">{explanation}</p>}
+    </div>
+  );
+}
+
 export function MineScreen() {
   const worldRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<GameApi | null>(null);
@@ -12,6 +30,7 @@ export function MineScreen() {
   const [hud, setHud] = useState<ViewModel | null>(null);
   const [startupError, setStartupError] = useState(false);
   const [panel, setPanel] = useState<null | "machines" | "ground" | "crew" | "prices">(null);
+  const [openSource, setOpenSource] = useState<{ uid: string; sources: ViewModel["crew"][number]["sources"]; value: string } | null>(null);
   const [crewArea, setCrewArea] = useState<"ridge" | "river" | "mountain">("ridge");
   const [watchMap, setWatchMap] = useState<"ridge" | "river" | "mountain" | null>(null);
   const [company, setCompany] = useState("Ridge Ore Co.");
@@ -909,28 +928,32 @@ export function MineScreen() {
                 )}
                 {panel === "crew" &&
                   hud.crew.filter((c) => c.area === (hud.valleyOpen ? crewArea : "ridge")).map((c) => {
-                    const explanation = crewExplanation(c);
+                    const focusedSource = openSource?.uid === c.uid ? openSource : null;
+                    const sources = focusedSource?.sources ?? c.sources;
                     return (
-                    <article key={c.index} className="border-b border-border py-4">
+                    <article key={c.uid} className="border-b border-border py-4">
                       <div className="flex items-baseline justify-between gap-3">
                         <h2 className="font-display text-2xl uppercase leading-none tracking-wide text-fg">{c.name}</h2>
                         <p className="text-sm text-muted">{c.cargo}</p>
                       </div>
-                      {c.where && <p className="mt-1 text-sm text-muted">{c.where}</p>}
-                      <p className="mt-1 text-sm leading-relaxed text-fg [overflow-wrap:anywhere]">{c.status}</p>
-                      {explanation && <p className="mt-1 text-sm leading-relaxed text-cash">{explanation}</p>}
+                      <CrewActivity crew={c} />
                       {c.damageLabel && <p className="mt-1 text-sm text-red-400">{c.damageLabel} · slower until fixed</p>}
                       {c.wearLabel && <p className="mt-1 text-sm text-fg">{c.wearLabel}{c.wearLabel.startsWith("Broken") ? " · overhaul at the repair shop" : " · slower and thirstier until overhauled"}</p>}
                       <label className="mt-3 flex flex-col gap-1 text-sm text-muted">
                         {c.sources[0]?.value.startsWith("map:") ? "Haul to" : "Work source"}
                         <select
                           className="h-11 border border-border bg-surface px-3 text-fg"
-                          value={c.workSource}
+                          value={focusedSource?.value ?? c.workSource}
                           disabled={!c.operator && !c.active}
-                          onChange={(e) => apiRef.current?.assignSource(c.index, e.target.value === "any" ? null : e.target.value)}
+                          onFocus={() => setOpenSource({ uid: c.uid, sources: c.sources, value: c.workSource })}
+                          onBlur={() => setOpenSource(null)}
+                          onChange={(e) => {
+                            apiRef.current?.assignSource(c.index, e.target.value === "any" ? null : e.target.value);
+                            setOpenSource(null);
+                          }}
                         >
                           <option value="any">{c.sources[0]?.value.startsWith("map:") ? "No haul" : "Any leased source"}</option>
-                          {c.sources.map((g) => (
+                          {sources.map((g) => (
                             <option key={g.value} value={g.value}>{g.label}</option>
                           ))}
                         </select>
