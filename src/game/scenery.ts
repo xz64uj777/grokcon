@@ -7,7 +7,7 @@
 import { PIT_DEPTH, heightAt } from "@/game/terrain";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { BLOCKS, BOUNDS, PADS, PIT, inPit } from "@/game/catalog";
+import { BLOCKS, BOUNDS, PADS, PIT, inPit, RIDGE_SCALE, ridgeX, ridgeZ } from "@/game/catalog";
 import { hillBlocksRoad, passPeaks } from "@/game/lowboy";
 
 type Track = <T extends { dispose: () => void }>(g: T) => T;
@@ -295,12 +295,12 @@ export function buildRoads(scene: THREE.Scene, track: Track, roads: Road[]) {
 /** A few muddy puddles in the low spots of the yard and pit floor. */
 export function buildPuddles(scene: THREE.Scene, track: Track) {
   const spots: [number, number, number][] = [
-    [-4, 30, 2.2],
-    [10, 46, 1.6],
-    [-30, -30, 2.6],
-    [14, -24, 1.8],
-    [-46, 30, 1.4],
-    [36, 18, 1.5],
+    [ridgeX(-4), ridgeZ(30), 2.2],
+    [ridgeX(10), ridgeZ(46), 1.6],
+    [ridgeX(-30), ridgeZ(-30), 2.6],
+    [ridgeX(14), ridgeZ(-24), 1.8],
+    [ridgeX(-46), ridgeZ(30), 1.4],
+    [ridgeX(36), ridgeZ(18), 1.5],
   ];
   const geos = spots.map(([x, z, r]) => {
     const g = new THREE.CircleGeometry(r, 14);
@@ -350,7 +350,7 @@ export function buildScatter(scene: THREE.Scene, track: Track, roads: Road[], ri
       if (!inside && !outside) continue;
       if (site) {
         if (inside && (site.avoid(x, z) || nearPadOrRoad(x, z, roads))) continue;
-      } else if (inside && (inPit(x, z) || nearPadOrRoad(x, z, roads) || Math.hypot(x - 0, z - 44) < 16)) continue;
+      } else if (inside && (inPit(x, z) || nearPadOrRoad(x, z, roads) || Math.hypot(x - ridgeX(0), z - ridgeZ(44)) < 16 * RIDGE_SCALE)) continue;
       if (Math.hypot(x - cx, z) > 200) continue;
       return { x, z };
     }

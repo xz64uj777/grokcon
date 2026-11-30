@@ -4,7 +4,7 @@ import * as Ops from "@/game/ops";
 import * as Career from "@/game/career";
 import { pileFootprint } from "@/game/piles";
 import { MOUNTAIN_CLAIM, MOUNTAIN_HAUL_FEE, X1, benchAt } from "@/game/mountain";
-import { CLAIMS, DEFS, HIRE_COST, ORES, PADS, SLUICE, START_CASH, VEHICLE_ORDER, formatMoney, usDist, tierInfo, upgradeCost } from "@/game/catalog";
+import { CLAIMS, DEFS, HIRE_COST, ORES, PADS, SLUICE, START_CASH, VEHICLE_ORDER, formatMoney, usDist, tierInfo, upgradeCost, ridgeRange } from "@/game/catalog";
 import { BRIDGE, VALLEY_CLAIMS, WASH_PLANT, areaOf, boggedDown, mudDepth, onBridge, TRACKED } from "@/game/river";
 import { bucketPoint, controlHelp, machineKind, usesGears } from "@/game/controls";
 import { DAY_SECONDS, priceMult, trend } from "@/game/market";
@@ -537,7 +537,7 @@ function areaHud(state: GameState) {
 export function opsCtx(state: GameState) {
   const v = state.vehicles[state.active];
   const d = v ? faceNearPlayer(state, v) : null;
-  const nearIds = v ? state.deposits.filter((x) => x.kind === "vein" && sameArea(x, v) && distTo(v.x, v.z, x.x, x.z) < 40).map((x) => x.id) : [];
+  const nearIds = v ? state.deposits.filter((x) => x.kind === "vein" && sameArea(x, v) && distTo(v.x, v.z, x.x, x.z) < ridgeRange(x.x, 40)).map((x) => x.id) : [];
   return { nearFace: d ? { id: d.id, ore: d.ore, hard: d.hard, tested: d.tested } : null, nearIds };
 }
 

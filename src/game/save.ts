@@ -1,5 +1,5 @@
 import { PRICES as OPS_PRICES, applyRipped, readOps } from "@/game/ops";
-import { CLAIMS, DEFS, PADS, SLUICE, boundsFor, isOreId, isVehicleId, upgradeCost } from "@/game/catalog";
+import { CLAIMS, DEFS, PADS, SLUICE, boundsFor, isOreId, isVehicleId, upgradeCost, ridgeX, ridgeZ } from "@/game/catalog";
 import { onHaulRoad } from "@/game/lowboy";
 import { WASH_PLANT, areaOf, loosePileX } from "@/game/river";
 import { homeTool, type ToolState } from "@/game/controls";
@@ -9,7 +9,7 @@ import { numberFleet } from "@/game/sim/world";
 import type { Deposit, GameState, UpgradeKind, VehicleState } from "@/game/types";
 
 /** Current save format. Version 1 saves (before realistic controls) are upgraded on load. */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 const KEY = "ridge-ore.save";
 const BAK = "ridge-ore.save.bak";
@@ -20,30 +20,78 @@ function num(v: unknown, fallback: number, min: number, max: number) {
   return Math.min(max, Math.max(min, v));
 }
 
+/** Mid-corridor between the Ridge fence and the valley, not eastern Ridge ground. */
+function onPassX(raw: number) {
+  return raw > boundsFor(0).maxX + 10 && raw < 880;
+}
+
 /** Clamp a saved x/z into whichever area (ridge or valley) the x falls in. */
 function posX(raw: unknown, fallback: number) {
-  if (typeof raw === "number" && raw > 120 && raw < 880) return num(raw, fallback, -20, 1100);
+  if (typeof raw === "number" && onPassX(raw)) return num(raw, fallback, -20, 1100);
   const b = boundsFor(typeof raw === "number" && Number.isFinite(raw) ? raw : fallback);
   return num(raw, fallback, b.minX, b.maxX);
 }
 function posZ(raw: unknown, rawX: unknown, fallback: number) {
   if (typeof raw === "number" && typeof rawX === "number" && onHaulRoad(rawX, raw)) return num(raw, fallback, 48, 112);
-  if (typeof rawX === "number" && rawX > 120 && rawX < 880) return num(raw, fallback, 80, 112);
+  if (typeof rawX === "number" && onPassX(rawX)) return num(raw, fallback, 80, 112);
   const b = boundsFor(typeof rawX === "number" && Number.isFinite(rawX) ? rawX : 0);
   return num(raw, fallback, b.minZ, b.maxZ);
+}
+
+/** Compact (pre-spacing) Ridge landmarks, including the pre-#58 starter and iron sites. */
+const OLD_RIDGE_SITES: Record<string, { x: number; z: number }[]> = {
+  starter: [{ x: -18, z: 20 }, { x: -2, z: 22 }],
+  iron: [{ x: 11, z: -13 }, { x: -16, z: -16 }],
+  dirt: [{ x: 16, z: 36 }],
+  copper: [{ x: -34, z: -24 }],
+  gold: [{ x: -80, z: 16 }],
+  "deep-iron": [{ x: -8, z: -40 }],
+  "deep-copper": [{ x: 18, z: -36 }],
+};
+
+function nearSite(x: number, z: number, tx: number, tz: number, r = 8) {
+  return Math.hypot(x - tx, z - tz) <= r;
+}
+
+/** True when this save still uses the compact Ridge layout and should be stretched once. */
+function ridgeLayoutPending(deposits: unknown, version: unknown): boolean {
+  if (version === SAVE_VERSION) return false;
+  let compact = 0;
+  let spaced = 0;
+  if (Array.isArray(deposits)) {
+    for (const item of deposits) {
+      if (!item || typeof item !== "object") continue;
+      const d = item as Record<string, unknown>;
+      if (typeof d.id !== "string" || typeof d.x !== "number" || typeof d.z !== "number") continue;
+      const x = d.x;
+      const z = d.z;
+      const sites = OLD_RIDGE_SITES[d.id];
+      if (!sites) continue;
+      if (sites.some((s) => nearSite(x, z, ridgeX(s.x), ridgeZ(s.z)))) spaced++;
+      else if (sites.some((s) => nearSite(x, z, s.x, s.z))) compact++;
+    }
+  }
+  if (spaced > 0 && compact === 0) return false;
+  return compact > 0 || (typeof version === "number" && version < SAVE_VERSION);
+}
+
+function migrateRidgePos(x: number, z: number, pending: boolean) {
+  if (!pending || areaOf(x) !== "ridge" || z > 80) return { x, z };
+  return { x: ridgeX(x), z: ridgeZ(z) };
 }
 
 function sanitize(raw: unknown): GameState | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
-  if (o.version !== 1 && o.version !== 2 && o.version !== 3 && o.version !== 4) return null;
+  if (typeof o.version !== "number" || o.version < 1 || o.version > SAVE_VERSION) return null;
   // Older versions have the same career and fleet fields. Only newer optional
   // mechanics get defaults, so a truncated file cannot turn into a new claim.
   if (typeof o.company !== "string" || !o.company.trim() ||
       ![o.cash, o.lifetime, o.seconds].every(Number.isFinite) ||
       !Array.isArray(o.vehicles) || !Array.isArray(o.deposits) ||
       !o.deposits.some((d) => d && typeof d.id === "string" && Number.isFinite(d.tons))) return null;
-  const v2 = o.version === 2 || o.version === 3 || o.version === 4;
+  const v2 = o.version >= 2;
+  const stretchRidge = ridgeLayoutPending(o.deposits, o.version);
   const company = typeof o.company === "string" && o.company.trim() ? o.company.trim().slice(0, 24) : "Ridge Ore Co.";
   const state = freshGame(company);
   // Earlier saves have no revision; they are upgraded on their next write.
@@ -88,6 +136,8 @@ function sanitize(raw: unknown): GameState | null {
       const up = (v.upgrades ?? {}) as Record<string, unknown>;
       const kind = (k: UpgradeKind) => Math.round(num(up[k], 0, 0, 3));
       const ore = typeof v.cargoOre === "string" && isOreId(v.cargoOre) ? v.cargoOre : null;
+      const at = migrateRidgePos(v.x as number, v.z as number, stretchRidge);
+      const axleAt = typeof v.axleX === "number" && typeof v.axleZ === "number" ? migrateRidgePos(v.axleX, v.axleZ, stretchRidge) : null;
       vehicles.push({
         uid: typeof v.uid === "string" ? v.uid.slice(0, 40) : `${v.defId}-${vehicles.length}`,
         defId: v.defId,
@@ -96,8 +146,8 @@ function sanitize(raw: unknown): GameState | null {
         damage: num(v.damage, 0, 0, 1),
         tool: readTool(v.tool, v.defId),
         manual: false,
-        x: posX(v.x, 0),
-        z: posZ(v.z, v.x, 40),
+        x: posX(at.x, 0),
+        z: posZ(at.z, at.x, 40),
         yaw: num(v.yaw, 0, -20, 20),
         speed: 0,
         cargoOre: ore,
@@ -115,7 +165,7 @@ function sanitize(raw: unknown): GameState | null {
         feederPad: v.feederPad === "sluice" || v.feederPad === "wash" ? v.feederPad : null,
         busy: false,
         ...(v.defId === "lowboy" && typeof v.trailerYaw === "number" && typeof v.axleX === "number" && typeof v.axleZ === "number"
-          ? { trailerYaw: num(v.trailerYaw, 0, -40, 40), axleX: posX(v.axleX, 0), axleZ: posZ(v.axleZ, v.axleX, 96) }
+          ? { trailerYaw: num(v.trailerYaw, 0, -40, 40), axleX: posX(axleAt!.x, 0), axleZ: posZ(axleAt!.z, axleAt!.x, 96) }
           : {}),
       });
     }
@@ -124,8 +174,8 @@ function sanitize(raw: unknown): GameState | null {
       vehicles.push({
         uid: "crusher-plant",
         defId: "crusher",
-        x: 34,
-        z: 36,
+        x: ridgeX(34),
+        z: ridgeZ(36),
         yaw: Math.PI,
         speed: 0,
         cargoOre: null,
@@ -192,8 +242,11 @@ function sanitize(raw: unknown): GameState | null {
         (d.id === "iron" && s.x === -16 && s.z === -16);
       // Faces never move between areas.
       if (!priorRidgeSite && areaOf(typeof s.x === "number" ? s.x : d.x) === areaOf(d.x)) {
-        d.x = posX(s.x, d.x);
-        d.z = posZ(s.z, s.x, d.z);
+        const rawX = typeof s.x === "number" ? s.x : d.x;
+        const rawZ = typeof s.z === "number" ? s.z : d.z;
+        const at = migrateRidgePos(rawX, rawZ, stretchRidge);
+        d.x = posX(at.x, d.x);
+        d.z = posZ(at.z, at.x, d.z);
       }
       d.purity = num(s.purity, d.purity, 0.3, 1);
       if (v2) {
@@ -213,8 +266,11 @@ function sanitize(raw: unknown): GameState | null {
       if (state.deposits.some((d) => d.id === s.id)) continue;
       if (s.kind !== "pile") continue;
       if (typeof s.ore !== "string" || !isOreId(s.ore)) continue;
-      const x = posX(s.x, 0);
-      const z = posZ(s.z, s.x, 0);
+      const rawX = typeof s.x === "number" ? s.x : 0;
+      const rawZ = typeof s.z === "number" ? s.z : 0;
+      const at = migrateRidgePos(rawX, rawZ, stretchRidge);
+      const x = posX(at.x, 0);
+      const z = posZ(at.z, at.x, 0);
       const pile: Deposit = {
         id: s.id.slice(0, 40),
         kind: "pile",

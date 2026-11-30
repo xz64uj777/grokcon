@@ -6,7 +6,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { createAdaptiveResolution } from "@/game/frame-quality";
 import { terrainMeshSegments } from "@/game/terrain-detail";
 import * as THREE from "three";
-import { BLOCKS, BOUNDS, DEFS, GATE, ORES, PADS, PIT, type BlockKind } from "@/game/catalog";
+import { BLOCKS, BOUNDS, DEFS, GATE, ORES, PADS, PIT, RIDGE_SCALE, ridgeX, ridgeZ, type BlockKind } from "@/game/catalog";
 import { DECK_Y, HAUL_ROAD, HITCH_Z, MOUNTAIN_GATE_X, MOUNTAIN_LINK, MOUNTAIN_ROAD, MOUNTAIN_SPUR, PASS_SUMMIT_X, RIDGE_SPUR, VALLEY_GATE_X, VALLEY_SPUR, hillBlocksRoad } from "@/game/lowboy";
 import { X1 } from "@/game/mountain";
 import { X0, areaOf, bridgeDeckY, rainAt } from "@/game/river";
@@ -111,26 +111,26 @@ export function createWorld(host: HTMLElement): World {
   // Warm dusty haze; the hills sit inside it so they fade out softly.
   scene.fog = new THREE.Fog(0xdcb594, 130, 400);
 
-  const camera = new THREE.PerspectiveCamera(55, 1, 0.2, 420);
-  camera.position.set(30, 24, 70);
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.2, 560);
+  camera.position.set(ridgeX(30), 24 * RIDGE_SCALE, ridgeZ(70));
 
   const hemi = new THREE.HemisphereLight(0xffe6cc, 0x5a4434, 1.25);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffcf9e, 2.35);
-  sun.position.set(48, 72, 26);
+  sun.position.set(ridgeX(48), 72, ridgeZ(26));
   sun.castShadow = true;
   sun.shadow.mapSize.set(quality.shadowMap, quality.shadowMap);
   sun.shadow.normalBias = 0.04;
-  sun.shadow.camera.left = -90;
-  sun.shadow.camera.right = 90;
-  sun.shadow.camera.top = 90;
-  sun.shadow.camera.bottom = -90;
+  sun.shadow.camera.left = -135;
+  sun.shadow.camera.right = 135;
+  sun.shadow.camera.top = 135;
+  sun.shadow.camera.bottom = -135;
   sun.shadow.camera.near = 8;
-  sun.shadow.camera.far = 180;
+  sun.shadow.camera.far = 240;
   sun.shadow.bias = -0.0004;
   scene.add(sun);
   const fill = new THREE.DirectionalLight(0xa9c2d4, 0.45);
-  fill.position.set(-40, 30, -20);
+  fill.position.set(ridgeX(-40), 30, ridgeZ(-20));
   scene.add(fill);
 
   type Resource = { dispose: () => void };
@@ -243,7 +243,7 @@ export function createWorld(host: HTMLElement): World {
     scene.add(mesh);
   }
   const roadSign = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: track(textTexture("NORTH ROAD", "#e6b325")), transparent: true, depthWrite: false, fog: false })));
-  roadSign.position.set(0, 5, 62);
+  roadSign.position.set(ridgeX(0), 5, ridgeZ(62));
   roadSign.scale.set(8, 3, 1);
   scene.add(roadSign);
   const summitSign = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: track(textTexture("PASS SUMMIT", "#e6b325")), transparent: true, depthWrite: false, fog: false })));
@@ -340,7 +340,7 @@ export function createWorld(host: HTMLElement): World {
   pullout.position.set(PASS_SUMMIT_X, 0.042, 112);
   pullout.receiveShadow = true;
   scene.add(pullout);
-  const ground = new THREE.Mesh(track(new THREE.PlaneGeometry(340, 340, ...terrainSegments.ridge)), std(0xffffff, { map: groundTex, roughness: 1 }));
+  const ground = new THREE.Mesh(track(new THREE.PlaneGeometry(420, 420, ...terrainSegments.ridge)), std(0xffffff, { map: groundTex, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   drapeMesh(ground, 0);
@@ -1269,7 +1269,7 @@ export function createWorld(host: HTMLElement): World {
       if (companyTex) release(companyTex);
       companyTex = track(textTexture(state.company.toUpperCase(), "#f4efe6"));
       companySign = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: companyTex, transparent: true, depthWrite: false, fog: false })));
-      companySign.position.set(22, 6.4, 54);
+      companySign.position.set(ridgeX(22), 6.4, ridgeZ(54));
       companySign.scale.set(8, 3.2, 1);
       scene.add(companySign);
     }
@@ -1278,8 +1278,8 @@ export function createWorld(host: HTMLElement): World {
   function frameCamera(state: GameState, dt: number, follow: boolean) {
     if (!follow) {
       orbitAng += dt * 0.08;
-      const r = 68;
-      _desired.set(PIT.x + Math.sin(orbitAng) * r, 32, PIT.z + Math.cos(orbitAng) * 52);
+      const r = 68 * RIDGE_SCALE;
+      _desired.set(PIT.x + Math.sin(orbitAng) * r, 32 * RIDGE_SCALE, PIT.z + Math.cos(orbitAng) * 52 * RIDGE_SCALE);
       camera.position.lerp(_desired, 1 - Math.exp(-1.5 * dt));
       camera.lookAt(PIT.x, 1, PIT.z);
       return;
@@ -1676,9 +1676,9 @@ export function createWorld(host: HTMLElement): World {
 }
 
 const ROADS = [
-  { w: 7, h: 34, x: -1, z: 34 },
-  { w: 28, h: 12, x: 22, z: 30 },
-  { w: 78, h: 8, x: -40, z: 22 },
+  { w: 7 * RIDGE_SCALE, h: 34 * RIDGE_SCALE, x: ridgeX(-1), z: ridgeZ(34) },
+  { w: 28 * RIDGE_SCALE, h: 12 * RIDGE_SCALE, x: ridgeX(22), z: ridgeZ(30) },
+  { w: 78 * RIDGE_SCALE, h: 8 * RIDGE_SCALE, x: ridgeX(-40), z: ridgeZ(22) },
 ];
 
 function textTexture(text: string, accent: string) {
@@ -1724,7 +1724,7 @@ function buildSluice(
   std: (color: number, opts?: Partial<THREE.MeshStandardMaterialParameters>) => THREE.MeshStandardMaterial,
 ) {
   const root = new THREE.Group();
-  root.position.set(-80, 0, 36);
+  root.position.set(ridgeX(-80), 0, ridgeZ(36));
   box(root, 2.2, 1.6, 2.2, 0, 1.3, -3.2, steel);
   box(root, 1.4, 0.35, 8, 0, 1.15, 1, std(0x6e5a3a, { roughness: 0.7, metalness: 0.2 }));
   const water = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 0.12, 7.2)), std(0x3f7c84, { transparent: true, opacity: 0.75, roughness: 0.2, metalness: 0.1 }));
