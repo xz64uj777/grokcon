@@ -177,7 +177,8 @@ export function aiControl(state: GameState, index: number): Control {
     if (loadsTrucks) {
       const pad = bestPad(state, v.cargoOre, v.x, v.z, v);
       if (teamHasTruck(state, v) && !shortCrusherHaul(state, v, pad)) return;
-      if (pad && distTo(v.x, v.z, pad.x, pad.z) <= shortCarryRange(v.x)) {
+      const soloSluiceHaul = pad?.kind === "sluice" && wheelLoader(v.defId) && lineFor(state, v).length === 0;
+      if (pad && (soloSluiceHaul || distTo(v.x, v.z, pad.x, pad.z) <= shortCarryRange(v.x))) {
         target = pad;
         arrive = Math.max(5, pad.r * 0.62);
         label = `Hauling to ${pad.name}`;

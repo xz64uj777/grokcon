@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ridgeX, ridgeZ } from "@/game/catalog";
+import { PADS, ridgeX, ridgeZ } from "@/game/catalog";
 import { freshGame, step, buyVehicle, buyClaim, toggleCrew, crewAssignment, crewDisplayStatus, buildHud, assignCrew, setCrewSource } from "@/game/sim";
 import { crewBoard } from "@/game/crew-help";
 
@@ -154,4 +154,19 @@ test("a loaded payloader uses an adjacent crusher while its assigned truck is fa
     sold = fx.sales.some((sale) => sale.text.includes("Iron") && Math.hypot(sale.x - loader.x, sale.z - loader.z) < 1);
   }
   assert.ok(sold, loader.status);
+});
+
+test("a solo Team Auto payloader delivers copper to the sluice beyond short-carry range", () => {
+  const state = setupRidge();
+  const sluice = PADS.find((pad) => pad.kind === "sluice")!;
+  const loader = hireAt(state, "loader", sluice.x + 110, sluice.z);
+  Object.assign(loader, { cargo: 10, cargoOre: "copper" });
+  state.active = 0;
+
+  for (let i = 0; i < 30 * 60; i++) {
+    const fx = step(state, idle, 1 / 30, false);
+    if (fx.sales.some((sale) => sale.text.includes("Copper") &&
+        Math.hypot(sale.x - sluice.x, sale.z - sluice.z) <= sluice.r)) return;
+  }
+  assert.fail(`The solo loader did not deliver copper: ${loader.status}`);
 });
