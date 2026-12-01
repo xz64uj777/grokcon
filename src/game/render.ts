@@ -1731,22 +1731,81 @@ function buildSluice(
   std: (color: number, opts?: Partial<THREE.MeshStandardMaterialParameters>) => THREE.MeshStandardMaterial,
 ) {
   const root = new THREE.Group();
-  root.position.set(pad.x, heightAt(pad.x, pad.z), pad.z);
-  box(root, 2.2, 1.6, 2.2, 0, 1.3, -3.2, steel);
-  box(root, 1.4, 0.35, 8, 0, 1.15, 1, std(0x6e5a3a, { roughness: 0.7, metalness: 0.2 }));
-  const water = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 0.12, 7.2)), std(0x3f7c84, { transparent: true, opacity: 0.75, roughness: 0.2, metalness: 0.1 }));
-  water.position.set(0, 1.28, 1);
-  root.add(water);
-  for (const railX of [-0.69, 0.69]) {
-    box(root, 0.16, 0.38, 8, railX, 1.42, 1, steel);
-    for (const legZ of [-2, 1, 4]) {
-      box(root, 0.18, 1.05, 0.18, railX, 0.53, legZ, steel);
-    }
+  // Face the feed hopper toward the road and leave the eastern approach open.
+  root.position.set(pad.x - 3, heightAt(pad.x - 3, pad.z), pad.z);
+  root.rotation.y = -Math.PI / 2;
+  const yellow = std(0xdba129, { roughness: 0.62, metalness: 0.25 });
+  const lining = std(0x303d3e, { roughness: 0.9 });
+  const stone = std(0x918269, { roughness: 1 });
+  const blue = std(0x36748f, { roughness: 0.58, metalness: 0.22 });
+  const water = std(0x509da8, { roughness: 0.24, metalness: 0.18 });
+
+  // Skid base, hopper supports and an open, tapered feed bin.
+  for (const x of [-1.72, 1.72]) {
+    box(root, 0.32, 0.24, 9, x, 0.14, -0.7, steel);
+    box(root, 0.24, 2.75, 0.24, x, 1.5, -3.8, steel);
+    box(root, 0.24, 2.75, 0.24, x, 1.5, -1.8, steel);
+    const wall = box(root, 0.16, 1.55, 2.9, x * 0.83, 2.86, -2.9, yellow);
+    wall.rotation.z = -Math.sign(x) * 0.38;
+    box(root, 0.22, 0.18, 3, x, 3.62, -2.9, steel);
   }
-  const riffle = std(0x9b7950, { roughness: 0.75 });
-  for (let z = -2; z <= 4; z += 0.6) {
-    box(root, 1.15, 0.08, 0.12, 0, 1.37, z, riffle);
+  for (const z of [-4.07, -1.73]) {
+    const wall = box(root, 3.42, 1.45, 0.14, 0, 2.85, z, yellow);
+    wall.rotation.x = Math.sign(z + 2.9) * 0.32;
   }
+  box(root, 2.35, 0.13, 2.1, 0, 2.16, -2.9, lining);
+  for (let i = 0; i < 7; i++) {
+    box(root, 0.09, 0.11, 2.55, (i - 3) * 0.42, 3.38, -2.9, steel);
+  }
+  box(root, 1.66, 0.35, 1.2, 0, 2.03, -1.31, lining);
+
+  // The wash deck slopes downhill from the hopper, exposing water and riffles.
+  const deck = new THREE.Group();
+  deck.position.set(0, 1.36, 1.55);
+  deck.rotation.x = 0.15;
+  root.add(deck);
+  box(deck, 2.32, 0.25, 6.45, 0, 0, 0, steel);
+  box(deck, 1.94, 0.08, 6.24, 0, 0.15, 0, water);
+  for (const x of [-1.08, 1.08]) {
+    box(deck, 0.17, 0.42, 6.45, x, 0.3, 0, yellow);
+  }
+  for (let i = 0; i < 10; i++) {
+    box(deck, 1.92, 0.08, 0.1, 0, 0.22, -2.65 + i * 0.56, steel);
+  }
+  for (const x of [-1.03, 1.03]) {
+    box(root, 0.22, 1.45, 0.22, x, 0.84, 0, steel);
+    box(root, 0.22, 0.87, 0.22, x, 0.55, 3.6, steel);
+  }
+
+  // Pump skid and supply header across the top of the wash deck.
+  box(root, 1.18, 0.16, 1.6, -2.62, 0.16, -0.5, steel);
+  box(root, 0.82, 0.68, 1.12, -2.62, 0.57, -0.5, blue);
+  const pipe = track(new THREE.CylinderGeometry(0.11, 0.11, 1, 10));
+  const riser = new THREE.Mesh(pipe, blue);
+  riser.position.set(-2.62, 1.62, -0.5);
+  riser.scale.y = 1.52;
+  root.add(riser);
+  const header = new THREE.Mesh(pipe, blue);
+  header.position.set(-0.77, 2.36, -0.5);
+  header.rotation.z = Math.PI / 2;
+  header.scale.y = 3.8;
+  root.add(header);
+  for (const x of [-0.72, 0, 0.72]) {
+    box(root, 0.12, 0.34, 0.12, x, 2.18, -0.5, blue);
+    box(root, 0.045, 0.35, 0.045, x, 1.88, -0.5, water);
+  }
+
+  // Catch tank and discharge chute with a small mound of spent gravel.
+  box(root, 2.85, 0.11, 1.85, 0, 0.14, 5.45, lining);
+  box(root, 2.76, 0.07, 1.77, 0, 0.23, 5.45, water);
+  for (const x of [-1.43, 1.43]) box(root, 0.16, 0.48, 1.94, x, 0.28, 5.45, steel);
+  box(root, 2.94, 0.48, 0.16, 0, 0.28, 6.38, steel);
+  const chute = box(root, 1.26, 0.12, 1.84, 0.3, 0.57, 6.44, steel);
+  chute.rotation.x = 0.28;
+  const tailings = new THREE.Mesh(track(new THREE.DodecahedronGeometry(1, 0)), stone);
+  tailings.scale.set(1.05, 0.22, 0.73);
+  tailings.position.set(0.3, 0.17, 7.56);
+  root.add(tailings);
   parent.add(root);
 }
 
